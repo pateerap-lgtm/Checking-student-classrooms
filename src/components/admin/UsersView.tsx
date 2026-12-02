@@ -38,7 +38,6 @@ export const UsersView: React.FC<UsersViewProps> = ({
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'admin' | 'director' | 'teacher'>('teacher');
-  const [canManageSubstitution, setCanManageSubstitution] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const openAddModal = () => {
@@ -47,7 +46,6 @@ export const UsersView: React.FC<UsersViewProps> = ({
     setPassword('pass123');
     setFullName('');
     setRole('teacher');
-    setCanManageSubstitution(false);
     setIsModalOpen(true);
   };
 
@@ -57,7 +55,6 @@ export const UsersView: React.FC<UsersViewProps> = ({
     setPassword(u.password);
     setFullName(u.fullName);
     setRole(u.role);
-    setCanManageSubstitution(Boolean(u.canManageSubstitution));
     setIsModalOpen(true);
   };
 
@@ -67,7 +64,8 @@ export const UsersView: React.FC<UsersViewProps> = ({
 
     setIsSaving(true);
     try {
-      const substitutionEnabled = role === 'teacher' ? canManageSubstitution : false;
+      const substitutionEnabled =
+        role === 'teacher' && editingUser ? Boolean(editingUser.canManageSubstitution) : false;
       if (editingUser) {
         await onUpdateUser(editingUser.id, {
           username: username.trim(),
@@ -82,7 +80,7 @@ export const UsersView: React.FC<UsersViewProps> = ({
           password: password.trim(),
           fullName: fullName.trim(),
           role,
-          canManageSubstitution: substitutionEnabled
+          canManageSubstitution: false
         });
       }
       setIsModalOpen(false);
@@ -433,101 +431,29 @@ export const UsersView: React.FC<UsersViewProps> = ({
                 />
               </div>
 
-              {/* Role Radio Group: radio บทบาท(ผู้ดูแลระบบ, ผู้อำนวยการสถานศึกษา, และครู) */}
+              {/* Role Dropdown List */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                   บทบาทผู้ใช้งาน (Role) <span className="text-red-500">*</span>
                 </label>
-                <div className="space-y-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <label className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="userRole"
-                      value="teacher"
-                      checked={role === 'teacher'}
-                      onChange={() => setRole('teacher')}
-                      className="w-4 h-4 text-[#0C7C82] focus:ring-[#0C7C82]"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-slate-800 block">ครู (Teacher)</span>
-                      <span className="text-[11px] text-slate-500">
-                        เข้าใช้งานระบบเช็คชื่อนักเรียน ดูตารางสอน และพิมพ์รายงาน
-                      </span>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center gap-3 cursor-pointer pt-2 border-t border-slate-200/60">
-                    <input
-                      type="radio"
-                      name="userRole"
-                      value="director"
-                      checked={role === 'director'}
-                      onChange={() => setRole('director')}
-                      className="w-4 h-4 text-[#0C7C82] focus:ring-[#0C7C82]"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-purple-900 block">ผู้อำนวยการสถานศึกษา (School Director)</span>
-                      <span className="text-[11px] text-slate-500">
-                        เข้าดูแดชบอร์ด รายงานภาพรวมสถิติ และรายงานการมาเรียน
-                      </span>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center gap-3 cursor-pointer pt-2 border-t border-slate-200/60">
-                    <input
-                      type="radio"
-                      name="userRole"
-                      value="admin"
-                      checked={role === 'admin'}
-                      onChange={() => setRole('admin')}
-                      className="w-4 h-4 text-[#0C7C82] focus:ring-[#0C7C82]"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-emerald-900 block">ผู้ดูแลระบบ (Admin)</span>
-                      <span className="text-[11px] text-slate-500">
-                        สิทธิ์เต็ม จัดการตั้งค่า ระบบ คาบสอน ชั้นเรียน รายวิชา และผู้ใช้งาน
-                      </span>
-                    </div>
-                  </label>
-                </div>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as 'admin' | 'director' | 'teacher')}
+                  required
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] text-sm bg-white font-medium text-slate-800 cursor-pointer"
+                >
+                  <option value="teacher">ครู (Teacher)</option>
+                  <option value="director">ผู้อำนวยการสถานศึกษา (School Director)</option>
+                  <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1.5">
+                  {role === 'teacher'
+                    ? 'เข้าใช้งานระบบเช็คชื่อนักเรียน ดูตารางสอน และพิมพ์รายงาน'
+                    : role === 'director'
+                    ? 'เข้าดูแดชบอร์ด รายงานภาพรวมสถิติ และรายงานการมาเรียน'
+                    : 'สิทธิ์เต็ม จัดการตั้งค่า ระบบ คาบสอน ชั้นเรียน รายวิชา และผู้ใช้งาน'}
+                </p>
               </div>
-
-              {role === 'teacher' && (
-                <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-bold text-slate-800 block">
-                      สิทธิ์เมนู "จัดสอนแทน"
-                    </span>
-                    <span className="text-[11px] text-slate-500">
-                      เปิดสิทธิ์ให้ครูท่านนี้สามารถจัดการสอนแทนของครูคนอื่นได้ทุกคน
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={canManageSubstitution}
-                      onClick={() => setCanManageSubstitution((prev) => !prev)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] cursor-pointer ${
-                        canManageSubstitution ? 'bg-emerald-500' : 'bg-slate-300'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                          canManageSubstitution ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                    <span
-                      className={`text-xs font-bold min-w-[26px] ${
-                        canManageSubstitution ? 'text-emerald-700' : 'text-slate-500'
-                      }`}
-                    >
-                      {canManageSubstitution ? 'เปิด' : 'ปิด'}
-                    </span>
-                  </div>
-                </div>
-              )}
 
               <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
                 <button

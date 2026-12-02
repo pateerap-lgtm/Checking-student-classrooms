@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   CalendarCheck,
   Plus,
@@ -7,6 +7,9 @@ import {
   User,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
+  Search,
   X,
   Info,
   Clock,
@@ -104,6 +107,169 @@ const PRESET_COLORS = [
   '#FFCA28', '#FF8A65', '#EF5350', '#4A2C6D',
   '#D32F2F', '#F57C00', '#FBC02D', '#0288D1'
 ];
+
+interface SearchableSelectOption {
+  value: string;
+  label: string;
+  searchText?: string;
+  disabled?: boolean;
+}
+
+interface SearchableTeacherSelectProps {
+  options: SearchableSelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  className?: string;
+  buttonClassName?: string;
+}
+
+const SearchableTeacherSelect: React.FC<SearchableTeacherSelectProps> = ({
+  options,
+  value,
+  onChange,
+  placeholder = '-- เลือก --',
+  searchPlaceholder = 'ค้นหาชื่อ...',
+  emptyText = 'ไม่พบรายชื่อที่ค้นหา',
+  className = 'w-full',
+  buttonClassName = ''
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const selectedOption = useMemo(
+    () => options.find((opt) => opt.value === value) || null,
+    [options, value]
+  );
+
+  const filteredOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((opt) => {
+      const target = `${opt.label} ${opt.searchText || ''}`.toLowerCase();
+      return target.includes(q);
+    });
+  }, [options, query]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => inputRef.current?.focus(), 10);
+    } else {
+      setQuery('');
+    }
+  }, [isOpen]);
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`w-full flex items-center justify-between gap-2 text-left transition-all cursor-pointer ${
+          buttonClassName ||
+          'px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]'
+        }`}
+      >
+        <span className="flex items-center gap-2 min-w-0 flex-1">
+          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className={`truncate ${selectedOption ? '' : 'text-slate-400'}`}>
+            {selectedOption ? selectedOption.label : placeholder}
+          </span>
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+            isOpen ? 'rotate-180 text-[#0C7C82]' : ''
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+          <div className="p-2 border-b border-slate-100 bg-slate-50/70">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    inputRef.current?.focus();
+                  }}
+                  className="absolute right-2 p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  title="ล้างคำค้นหา"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="max-h-60 overflow-y-auto divide-y divide-slate-50 p-1">
+            {filteredOptions.length === 0 ? (
+              <div className="py-5 px-3 text-center text-xs text-slate-400">
+                {emptyText}
+              </div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <button
+                    key={opt.value || '__empty__'}
+                    type="button"
+                    disabled={opt.disabled}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setIsOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-teal-50 text-[#0C7C82] font-bold'
+                        : 'text-slate-700 hover:bg-slate-50 font-medium'
+                    } disabled:opacity-40 disabled:cursor-not-allowed`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#0C7C82] shrink-0" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
   assignments,
@@ -267,29 +433,6 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
     return Math.max(0, total - assigned);
   };
 
-  // Helper to find who was assigned to a subject in this classroom (if any)
-  const getSubjectAssignedTeacher = (
-    sub: Subject,
-    currentEditingId?: string | null
-  ) => {
-    const found = assignments.find((a) => {
-      if (currentEditingId && a.id === currentEditingId) return false;
-      if (activeYear?.id && a.academicYearId && a.academicYearId !== activeYear.id) return false;
-
-      const matchesSubject =
-        (a.subjectId && a.subjectId === sub.id) ||
-        (a.subjectCode && a.subjectCode === sub.code);
-
-      const matchesClass =
-        (sub.classId && a.classId === sub.classId) ||
-        (sub.className && a.className === sub.className) ||
-        (classId && (a.classId === classId || a.className === selectedClass?.name));
-
-      return matchesSubject && matchesClass;
-    });
-    return found ? { username: found.teacherUsername, name: found.teacherName || found.teacherUsername } : null;
-  };
-
   const totalSubjectPeriods = Number(selectedSubject?.periodsPerWeek) || 1;
   const assignedSubjectPeriods = selectedSubject
     ? getSubjectAssignedCount(selectedSubject, editingAssignment?.id)
@@ -441,8 +584,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
   }, [subjects, classId, selectedClass]);
 
   // Filter subjects of the selected classroom:
-  // 1. ถ้ารายวิชาใดมีคาบมากกว่า 1 คาบ แต่ยังลงคาบสอนไม่ครบจำนวนคาบ/สัปดาห์ ให้สามารถเลือกรายวิชานั้นได้อีก
-  // 2. ถ้ารายวิชาใดลงคาบสอนครบแล้ว (เหลือ 0 คาบ) หรือมอบหมายให้ครูท่านอื่นแล้ว จะไม่แสดงให้เลือกอีก
+  // 1. ถ้ารายวิชาใดมีคาบเหลือ (ยังไม่ครบจำนวนคาบ/สัปดาห์) ให้สามารถเลือกรายวิชานั้นได้อีก (รวมถึงให้ครูท่านอื่นสอนคาบที่เหลือได้)
+  // 2. ถ้ารายวิชาใดลงคาบสอนครบแล้ว (เหลือ 0 คาบ) จะไม่แสดงให้เลือกอีก (ยกเว้นรายวิชาของรายการที่กำลังแก้ไขอยู่)
   const availableClassSubjects = useMemo(() => {
     return classSubjects.filter((s) => {
       // If currently editing this assignment and it matches this subject, keep it available
@@ -450,17 +593,11 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
         return true;
       }
 
-      // If already assigned to another teacher, do not show to current teacher
-      const assignedTeacher = getSubjectAssignedTeacher(s, editingAssignment?.id);
-      if (assignedTeacher && assignedTeacher.username !== teacherUsername) {
-        return false;
-      }
-
-      // Check remaining periods
+      // Check remaining periods in this classroom across all teachers
       const rem = getSubjectRemainingPeriods(s, editingAssignment?.id);
       return rem > 0;
     });
-  }, [classSubjects, assignments, editingAssignment, activeYear, selectedClass, teacherUsername, teachingPeriods]);
+  }, [classSubjects, assignments, editingAssignment, activeYear, selectedClass, teachingPeriods]);
 
   // Handle classroom selection change: recalculate subjects and sync end period
   const handleClassChange = (newClassId: string) => {
@@ -471,11 +608,9 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
         (s.classId && s.classId === newClassId) ||
         (targetClass && (s.classId === targetClass.id || s.className === targetClass.name))
     );
-    const available = classSubs.filter((s) => {
-      const assignedTeacher = getSubjectAssignedTeacher(s, editingAssignment?.id);
-      if (assignedTeacher && assignedTeacher.username !== teacherUsername) return false;
-      return getSubjectRemainingPeriods(s, editingAssignment?.id) > 0;
-    });
+    const available = classSubs.filter(
+      (s) => getSubjectRemainingPeriods(s, editingAssignment?.id) > 0
+    );
     const firstSub = available[0];
     const newSubId = firstSub?.id || '';
     setSubjectId(newSubId);
@@ -551,12 +686,10 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
         (s.classId && s.classId === initialClassId) ||
         (initialClass && (s.classId === initialClass.id || s.className === initialClass.name))
     );
-    // Subjects not fully assigned and not assigned to another teacher
-    const availableSubs = initialClassSubs.filter((s) => {
-      const assignedTeacher = getSubjectAssignedTeacher(s, null);
-      if (assignedTeacher && assignedTeacher.username !== selectedTeacher) return false;
-      return getSubjectRemainingPeriods(s, null) > 0;
-    });
+    // Subjects with remaining periods in this classroom (including shared subjects across teachers)
+    const availableSubs = initialClassSubs.filter(
+      (s) => getSubjectRemainingPeriods(s, null) > 0
+    );
 
     const firstSub = availableSubs[0];
     const targetPeriodId = initialPeriodId || (teachingPeriods[0]?.id || '');
@@ -650,17 +783,7 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
       return;
     }
 
-    // Safety check 1: is this subject assigned to another teacher?
-    const assignedTeacher = getSubjectAssignedTeacher(sub, editingAssignment?.id);
-    if (assignedTeacher && assignedTeacher.username !== teacher.username) {
-      showToast?.(
-        'error',
-        `ไม่สามารถบันทึกได้ เนื่องจากวิชา "${sub.code} ${sub.name}" ถูกเลือก/มอบหมายให้ ${assignedTeacher.name} ไปแล้ว`
-      );
-      return;
-    }
-
-    // Safety check 2: check remaining quota
+    // Safety check: check remaining quota across all teachers for this subject in this classroom
     const remaining = getSubjectRemainingPeriods(sub, editingAssignment?.id);
     if (remaining <= 0) {
       showToast?.(
@@ -863,23 +986,30 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium">กรองตามครูผู้สอน:</span>
-            <select
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+            <span className="text-xs text-slate-500 font-medium shrink-0">กรองตามครูผู้สอน:</span>
+            <SearchableTeacherSelect
               value={filterTeacher}
-              onChange={(e) => {
-                setFilterTeacher(e.target.value);
+              onChange={(val) => {
+                setFilterTeacher(val);
                 setCurrentPage(1);
               }}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white shadow-2xs focus:ring-2 focus:ring-[#0C7C82]"
-            >
-              <option value="all">ครูผู้สอนทุกคน ({assignments.length} คาบ)</option>
-              {teachers.map((t) => (
-                <option key={t.id} value={t.username}>
-                  {t.fullName} ({assignments.filter((a) => a.teacherUsername === t.username).length} คาบ)
-                </option>
-              ))}
-            </select>
+              options={[
+                {
+                  value: 'all',
+                  label: `ครูผู้สอนทุกคน (${assignments.length} คาบ)`,
+                  searchText: 'ครูผู้สอนทุกคน ทั้งหมด all'
+                },
+                ...teachers.map((t) => ({
+                  value: t.username,
+                  label: `${t.fullName} (${assignments.filter((a) => a.teacherUsername === t.username).length} คาบ)`,
+                  searchText: `${t.fullName} ${t.username}`
+                }))
+              ]}
+              searchPlaceholder="ค้นหาชื่อครูผู้สอน..."
+              className="w-full sm:w-72"
+              buttonClassName="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
+            />
           </div>
         </div>
 
@@ -1402,23 +1532,22 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Select Teacher */}
+              {/* Select Teacher (Searchable, no trailing username) */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
                   เลือกชื่อครูผู้สอน <span className="text-red-500">*</span>
                 </label>
-                <select
+                <SearchableTeacherSelect
                   value={teacherUsername}
-                  onChange={(e) => handleTeacherChange(e.target.value)}
-                  required
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] text-sm bg-white"
-                >
-                  {teachers.map((t) => (
-                    <option key={t.id} value={t.username}>
-                      {t.fullName} ({t.username})
-                    </option>
-                  ))}
-                </select>
+                  onChange={handleTeacherChange}
+                  options={teachers.map((t) => ({
+                    value: t.username,
+                    label: t.fullName,
+                    searchText: `${t.fullName} ${t.username}`
+                  }))}
+                  placeholder="-- เลือกชื่อครูผู้สอน --"
+                  searchPlaceholder="ค้นหาชื่อครูผู้สอน..."
+                />
               </div>
 
               {/* Checkbox & Details: จัดสอนแทน */}
@@ -1474,25 +1603,24 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                           แสดงเฉพาะครูที่มีคาบว่างในวัน{dayOfWeek} ช่วงเวลานี้
                         </span>
                       </label>
-                      <select
+                      <SearchableTeacherSelect
                         value={substituteTeacherUsername}
-                        onChange={(e) => setSubstituteTeacherUsername(e.target.value)}
-                        required={isSubstituteEnabled}
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
-                      >
-                        <option value="">-- เลือกครูผู้สอนแทน (เฉพาะครูที่มีคาบว่าง) --</option>
-                        {availableSubstituteTeachers.length === 0 ? (
-                          <option value="" disabled>
-                            -- ไม่มีครูผู้สอนท่านอื่นที่มีคาบว่างในช่วงเวลานี้ --
-                          </option>
-                        ) : (
-                          availableSubstituteTeachers.map((t) => (
-                            <option key={t.id} value={t.username}>
-                              {t.fullName} ({t.username}) • คาบว่าง
-                            </option>
-                          ))
-                        )}
-                      </select>
+                        onChange={setSubstituteTeacherUsername}
+                        options={[
+                          {
+                            value: '',
+                            label: '-- เลือกครูผู้สอนแทน (เฉพาะครูที่มีคาบว่าง) --'
+                          },
+                          ...availableSubstituteTeachers.map((t) => ({
+                            value: t.username,
+                            label: `${t.fullName} • คาบว่าง`,
+                            searchText: `${t.fullName} ${t.username}`
+                          }))
+                        ]}
+                        placeholder="-- เลือกครูผู้สอนแทน (เฉพาะครูที่มีคาบว่าง) --"
+                        searchPlaceholder="ค้นหาชื่อครูผู้สอนแทน..."
+                        emptyText="ไม่พบครูผู้สอนแทนที่มีคาบว่าง"
+                      />
                       {availableSubstituteTeachers.length === 0 && (
                         <p className="text-[11px] text-amber-700 mt-1.5 flex items-center gap-1 font-medium">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
