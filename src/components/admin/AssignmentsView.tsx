@@ -983,33 +983,19 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Print CSS styles for clean A4 printing */}
-      <style>{`
+      {/* Print CSS styles for clean A4 Landscape B&W Single-Page printing */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @page {
+          size: A4 landscape !important;
+          margin: 0.5cm !important;
+        }
         @media print {
-          body * {
-            visibility: hidden;
-          }
-          #teacher-timetable-print-area, #teacher-timetable-print-area * {
-            visibility: visible;
-          }
-          #teacher-timetable-print-area {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: auto;
-            margin: 0;
-            padding: 12px;
-            border: none !important;
-            box-shadow: none !important;
-            background: white !important;
-            z-index: 99999;
-          }
-          .no-print {
-            display: none !important;
+          @page {
+            size: A4 landscape !important;
+            margin: 0.5cm !important;
           }
         }
-      `}</style>
+      ` }} />
 
       {/* Top Filter and Controls Card */}
       <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-xs space-y-4 no-print">
@@ -1196,26 +1182,157 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
       </div>
 
       {/* FEATURE: เมื่อกรองตามครูผู้สอน ให้แสดงเป็นตารางสอนด้วย (Weekly Timetable Grid) */}
-      {selectedTeacherObj && (viewMode === 'timetable' || viewMode === 'both') && (
-        <div
-          id="teacher-timetable-print-area"
-          className="bg-white rounded-3xl border border-slate-100 shadow-xs p-6 space-y-4"
-        >
-          {/* Print Only Header (Visible exclusively when printing) */}
-          <div className="hidden print:block text-center border-b border-slate-300 pb-3 mb-2">
-            <h1 className="text-xl font-bold text-slate-900">
-              {systemSettings?.schoolName || 'ระบบบริหารจัดการสถานศึกษา'}
-            </h1>
-            <h2 className="text-base font-semibold text-slate-800 mt-0.5">
-              ตารางสอนประจำสัปดาห์ (Teaching Timetable)
-            </h2>
-            <p className="text-xs text-slate-600 mt-1">
-              ครูผู้สอน: <strong>{selectedTeacherObj.fullName}</strong> • ภาคเรียน/ปีการศึกษา: <strong>{activeYear?.name || '2569'}</strong> • รวม {teacherTotalPeriods} คาบ/สัปดาห์
-            </p>
+      {selectedTeacherObj && (
+        <div id="teacher-timetable-print-area">
+          {/* Print-Only Plain Black & White Single-Page Landscape Timetable */}
+          <div className="hidden print:block print-bw-single-page w-full">
+            <div className="text-center pb-2 mb-2 border-b border-black">
+              <h1 className="text-[14px] font-bold leading-tight">
+                {systemSettings?.schoolName || 'ระบบบริหารจัดการสถานศึกษา'}
+              </h1>
+              <h2 className="text-[12px] font-bold leading-tight mt-0.5">
+                ตารางสอนประจำสัปดาห์
+              </h2>
+              <p className="text-[10.5px] leading-tight mt-0.5">
+                ครูผู้สอน: <strong>{selectedTeacherObj.fullName}</strong>
+                {selectedFilterClassObj ? (
+                  <>
+                    {' '}| ชั้นเรียน: <strong>{selectedFilterClassObj.name}</strong>
+                  </>
+                ) : null}{' '}
+                | ปีการศึกษา: <strong>{activeYear?.name || '2569'}</strong> | รวม{' '}
+                <strong>{teacherTotalPeriods}</strong> คาบ/สัปดาห์
+              </p>
+            </div>
+
+            <table
+              className={`w-full table-fixed border-collapse text-center ${
+                sortedPeriods.length > 9 ? 'text-[9px]' : 'text-[10px]'
+              }`}
+            >
+              <thead>
+                <tr>
+                  <th className="w-[74px] py-1.5 px-1 border border-black font-bold align-middle">
+                    วัน / คาบ
+                  </th>
+                  {sortedPeriods.map((p) => (
+                    <th
+                      key={p.id}
+                      className="py-1.5 px-1 border border-black font-bold align-middle leading-tight"
+                    >
+                      <div>{p.isLunchBreak ? 'พักกลางวัน' : p.name}</div>
+                      <div className="text-[8.5px] font-normal mt-0.5">
+                        {p.startTime} - {p.endTime}
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {DAYS.map((day) => {
+                  const dayAssignments = filteredAssignments.filter((a) => a.dayOfWeek === day);
+                  const dayTotalPeriods = dayAssignments.reduce(
+                    (acc, a) => acc + getAssignmentPeriodSpan(a),
+                    0
+                  );
+
+                  const printCells: React.ReactNode[] = [];
+                  let skipCount = 0;
+
+                  for (let i = 0; i < sortedPeriods.length; i++) {
+                    if (skipCount > 0) {
+                      skipCount--;
+                      continue;
+                    }
+
+                    const period = sortedPeriods[i];
+
+                    if (period.isLunchBreak) {
+                      printCells.push(
+                        <td
+                          key={period.id}
+                          className="py-2 px-1 border border-black text-center align-middle"
+                        >
+                          พักกลางวัน
+                        </td>
+                      );
+                      continue;
+                    }
+
+                    const assignment = dayAssignments.find((a) => a.periodId === period.id);
+
+                    if (assignment) {
+                      let span = 1;
+                      if (assignment.endPeriodId && assignment.endPeriodId !== assignment.periodId) {
+                        const sIdx = sortedPeriods.findIndex((p) => p.id === assignment.periodId);
+                        const eIdx = sortedPeriods.findIndex((p) => p.id === assignment.endPeriodId);
+                        if (sIdx !== -1 && eIdx >= sIdx) {
+                          span = eIdx - sIdx + 1;
+                        }
+                      } else {
+                        const computedSpan = getAssignmentPeriodSpan(assignment);
+                        if (computedSpan > 1) {
+                          span = Math.min(computedSpan, sortedPeriods.length - i);
+                        }
+                      }
+                      skipCount = span - 1;
+
+                      const startP = sortedPeriods.find((p) => p.id === assignment.periodId) || period;
+                      const endP = assignment.endPeriodId
+                        ? sortedPeriods.find((p) => p.id === assignment.endPeriodId) || startP
+                        : sortedPeriods[Math.min(sortedPeriods.length - 1, i + span - 1)] || startP;
+
+                      printCells.push(
+                        <td
+                          key={period.id}
+                          colSpan={span}
+                          className="py-2 px-1 border border-black text-center align-middle leading-tight break-words"
+                        >
+                          <div className="font-bold">{assignment.className}</div>
+                          <div className="font-bold mt-0.5">{assignment.subjectCode}</div>
+                          <div className="mt-0.5">{assignment.subjectName}</div>
+                          {assignment.substituteTeacherUsername && (
+                            <div className="text-[8.5px] mt-0.5">
+                              (สอนแทน: {teachers.find((t) => t.username === assignment.substituteTeacherUsername)?.fullName || assignment.substituteTeacherUsername})
+                            </div>
+                          )}
+                          <div className="text-[8.5px] mt-0.5">
+                            {startP.startTime} - {endP.endTime}
+                          </div>
+                        </td>
+                      );
+                    } else {
+                      printCells.push(
+                        <td
+                          key={period.id}
+                          className="py-2 px-1 border border-black text-center align-middle"
+                        >
+                          -
+                        </td>
+                      );
+                    }
+                  }
+
+                  return (
+                    <tr key={day}>
+                      <td className="py-2 px-1 border border-black text-center align-middle font-bold leading-tight">
+                        <div>วัน{day}</div>
+                        <div className="text-[8.5px] font-normal mt-0.5">
+                          {dayTotalPeriods} คาบ
+                        </div>
+                      </td>
+                      {printCells}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
 
-          {/* Timetable Card Header on Screen */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 no-print">
+          {(viewMode === 'timetable' || viewMode === 'both') && (
+            <div className="bg-white rounded-3xl border border-slate-100 shadow-xs p-6 space-y-4 no-print">
+              {/* Timetable Card Header on Screen */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 no-print">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0C7C82] to-[#35B4B0] text-white flex items-center justify-center shadow-md shadow-[#0C7C82]/20 shrink-0">
                 <Calendar className="w-6 h-6" />
@@ -1259,8 +1376,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
             </div>
           </div>
 
-          {/* Timetable Weekly Table Grid */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
+          {/* Timetable Weekly Table Grid (Screen Only) */}
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 no-print">
             <table className="w-full text-center border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/90 text-[11px] font-bold text-slate-700 border-b border-slate-200">
@@ -1473,6 +1590,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
               มีทั้งหมด {teachingPeriods.length} คาบสอนต่อวัน (ไม่รวมพักกลางวัน)
             </span>
           </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1618,7 +1737,7 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
 
       {/* Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto no-print">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
               <h3 className="text-lg font-bold text-slate-800">

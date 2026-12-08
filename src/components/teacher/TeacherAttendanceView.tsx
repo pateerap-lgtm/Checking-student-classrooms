@@ -16,7 +16,8 @@ import {
   Sparkles,
   Info,
   X,
-  Users
+  Users,
+  Printer
 } from 'lucide-react';
 import {
   TeachingAssignment,
@@ -30,7 +31,8 @@ import {
   StudentAttendanceItem,
   AcademicYear,
   AppUser,
-  SchoolCalendarEntry
+  SchoolCalendarEntry,
+  SystemSettings
 } from '../../types';
 import {
   DAY_ORDER,
@@ -53,6 +55,7 @@ interface TeacherAttendanceViewProps {
   attendanceLogs: AttendanceLog[];
   calendarEntries?: SchoolCalendarEntry[];
   activeYear?: AcademicYear;
+  systemSettings?: SystemSettings;
   pendingAssignment?: TeachingAssignment | null;
   onClearPendingAssignment?: () => void;
   onSaveAttendance: (log: Omit<AttendanceLog, 'id'>) => Promise<void>;
@@ -75,6 +78,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
   attendanceLogs,
   calendarEntries = [],
   activeYear,
+  systemSettings,
   pendingAssignment,
   onClearPendingAssignment,
   onSaveAttendance,
@@ -175,6 +179,37 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
     }
     return assignments.filter((a) => isAssignmentActiveForTeacher(a, teacherUsername, selectedDate));
   }, [assignments, isSubstitutionMode, teacherUsername, selectedDate]);
+
+  const teachingPeriodsOnly = useMemo(
+    () => sortedPeriods.filter((p) => !p.isLunchBreak),
+    [sortedPeriods]
+  );
+
+  const getPrintAssignmentSpan = (a: TeachingAssignment): number => {
+    if (a.endPeriodId && a.endPeriodId !== a.periodId) {
+      const sIdx = teachingPeriodsOnly.findIndex((p) => p.id === a.periodId);
+      const eIdx = teachingPeriodsOnly.findIndex((p) => p.id === a.endPeriodId);
+      if (sIdx !== -1 && eIdx !== -1 && eIdx >= sIdx) {
+        return eIdx - sIdx + 1;
+      }
+    }
+    if (a.periodName) {
+      const match = a.periodName.match(/คาบที่\s*(\d+)\s*ถึง\s*คาบที่\s*(\d+)/);
+      if (match) {
+        const p1 = parseInt(match[1], 10);
+        const p2 = parseInt(match[2], 10);
+        if (!isNaN(p1) && !isNaN(p2) && p2 >= p1) {
+          return p2 - p1 + 1;
+        }
+      }
+    }
+    return 1;
+  };
+
+  const printTotalWeeklyPeriods = useMemo(
+    () => displayAssignments.reduce((sum, a) => sum + getPrintAssignmentSpan(a), 0),
+    [displayAssignments, teachingPeriodsOnly]
+  );
 
   // Calculate available substitute teachers for selectedSubAssignment (only teachers with free periods, excluding self)
   const availableSubstituteTeachers = useMemo(() => {
@@ -507,8 +542,21 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <style dangerouslySetInnerHTML={{ __html: `
+        @page {
+          size: A4 landscape !important;
+          margin: 0.5cm !important;
+        }
+        @media print {
+          @page {
+            size: A4 landscape !important;
+            margin: 0.5cm !important;
+          }
+        }
+      ` }} />
+
       {/* Date Picker Header Card */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4 no-print">
         <div>
           <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full uppercase tracking-wider inline-block mb-1">
             เลือกวันที่เช็คชื่อ (พ.ศ. ภาษาไทย)
@@ -550,14 +598,14 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
 
       {/* Timetable Notice */}
       {isSubstitutionMode ? (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-center gap-2.5 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-center gap-2.5 shadow-2xs no-print">
           <Users className="w-4 h-4 text-amber-700 shrink-0" />
           <span>
             <strong>โหมดจัดสอนแทนล่วงหน้าเปิดอยู่:</strong> คลิกที่คาบสอนในตารางด้านล่างเพื่อเลือกครูผู้สอนแทนและกำหนดวันที่ต้องการให้สอนแทน หรือคลิกเพื่อแก้ไข/ยกเลิก
           </span>
         </div>
       ) : dateCalendarStatus.isHoliday ? (
-        <div className="p-4 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-center gap-3 shadow-2xs">
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-center gap-3 shadow-2xs no-print">
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
           <div>
             <div className="font-bold text-sm text-red-800">
@@ -569,7 +617,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
           </div>
         </div>
       ) : dateCalendarStatus.isOpenedNormal ? (
-        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex items-center gap-2.5 shadow-2xs">
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex items-center gap-2.5 shadow-2xs no-print">
           <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
           <span>
             <strong>วันเปิดเรียนปกติ ({dateCalendarStatus.entry?.title || 'เปิดสอนชดเชย'}):</strong>{' '}
@@ -587,7 +635,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
           </span>
         </div>
       ) : (
-        <div className="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 text-teal-900 text-xs flex items-center gap-2.5">
+        <div className="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200 text-teal-900 text-xs flex items-center gap-2.5 no-print">
           <Info className="w-4 h-4 text-teal-700 shrink-0" />
           <span>
             <strong>เงื่อนไขความถูกต้อง:</strong> วันที่ที่เลือกคือ <strong>{formatToThaiBE(selectedDate)} (วัน{selectedDayOfWeek || '-'})</strong> ระบบจะอนุญาตให้คลิกเช็คชื่อได้เฉพาะคาบสอนของ <strong>วัน{selectedDayOfWeek || '-'}</strong> เท่านั้น คาบของวันอื่นจะถูกล็อคไว้
@@ -596,8 +644,8 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
       )}
 
       {/* Monday - Friday Timetable (ตารางสอน วันจันทร์-วันศุกร์) */}
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden print:border-none print:shadow-none print:rounded-none print:overflow-visible print:bg-white print:p-0 print:m-0">
+        <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-[#0C7C82]" />
             <h3 className="font-bold text-slate-800 text-base">
@@ -605,7 +653,17 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
             </h3>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
+              title="พิมพ์ตารางสอนประจำสัปดาห์ (แนวนอน ขาว-ดำ)"
+            >
+              <Printer className="w-4 h-4 text-slate-600" />
+              <span>พิมพ์ตารางสอน</span>
+            </button>
+
             {/* Table Header Checkbox for Advance Substitution */}
             <label className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-teal-50 border border-teal-200 cursor-pointer hover:bg-teal-100 transition-colors shadow-2xs">
               <input
@@ -626,7 +684,166 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Print-Only Plain Black & White Single-Page Landscape Timetable */}
+        <div className="hidden print:block print-bw-single-page w-full">
+          <div className="text-center pb-2 mb-2 border-b border-black">
+            <h1 className="text-[14px] font-bold leading-tight">
+              {systemSettings?.schoolName || 'สถานศึกษา'}
+            </h1>
+            <h2 className="text-[12px] font-bold leading-tight mt-0.5">
+              ตารางสอนประจำสัปดาห์
+            </h2>
+            <p className="text-[10.5px] leading-tight mt-0.5">
+              ครูผู้สอน: <strong>{teacherFullName}</strong> | ปีการศึกษา:{' '}
+              <strong>{activeYear?.name || '2569'}</strong> | รวม{' '}
+              <strong>{printTotalWeeklyPeriods}</strong> คาบ/สัปดาห์
+            </p>
+          </div>
+
+          <table
+            className={`w-full table-fixed border-collapse text-center ${
+              sortedPeriods.length > 9 ? 'text-[9px]' : 'text-[10px]'
+            }`}
+          >
+            <thead>
+              <tr>
+                <th className="w-[74px] py-1.5 px-1 border border-black font-bold align-middle">
+                  วัน / คาบ
+                </th>
+                {sortedPeriods.map((p) => (
+                  <th
+                    key={p.id}
+                    className="py-1.5 px-1 border border-black font-bold align-middle leading-tight"
+                  >
+                    <div>{p.isLunchBreak ? 'พักกลางวัน' : p.name}</div>
+                    <div className="text-[8.5px] font-normal mt-0.5">
+                      {p.startTime} - {p.endTime}
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {DAY_ORDER.map((day) => {
+                const dayAssignments = displayAssignments.filter((a) => a.dayOfWeek === day);
+                const dayTotalPeriods = dayAssignments.reduce(
+                  (sum, a) => sum + getPrintAssignmentSpan(a),
+                  0
+                );
+                const printCells: React.ReactNode[] = [];
+                let skipCount = 0;
+
+                for (let i = 0; i < sortedPeriods.length; i++) {
+                  if (skipCount > 0) {
+                    skipCount--;
+                    continue;
+                  }
+
+                  const period = sortedPeriods[i];
+
+                  if (period.isLunchBreak) {
+                    printCells.push(
+                      <td
+                        key={period.id}
+                        className="py-2 px-1 border border-black text-center align-middle"
+                      >
+                        พักกลางวัน
+                      </td>
+                    );
+                    continue;
+                  }
+
+                  const assignment =
+                    dayAssignments.find(
+                      (a) => a.teacherUsername === teacherUsername && a.periodId === period.id
+                    ) || dayAssignments.find((a) => a.periodId === period.id);
+
+                  if (assignment) {
+                    let span = 1;
+                    if (assignment.endPeriodId && assignment.endPeriodId !== assignment.periodId) {
+                      const sIdx = sortedPeriods.findIndex((p) => p.id === assignment.periodId);
+                      const eIdx = sortedPeriods.findIndex((p) => p.id === assignment.endPeriodId);
+                      if (sIdx !== -1 && eIdx >= sIdx) {
+                        span = eIdx - sIdx + 1;
+                      }
+                    } else {
+                      const computedSpan = getPrintAssignmentSpan(assignment);
+                      if (computedSpan > 1) {
+                        span = Math.min(computedSpan, sortedPeriods.length - i);
+                      }
+                    }
+                    skipCount = span - 1;
+
+                    const startP =
+                      sortedPeriods.find((p) => p.id === assignment.periodId) || period;
+                    const endP = assignment.endPeriodId
+                      ? sortedPeriods.find((p) => p.id === assignment.endPeriodId) || startP
+                      : sortedPeriods[Math.min(sortedPeriods.length - 1, i + span - 1)] || startP;
+
+                    const isOwner = assignment.teacherUsername === teacherUsername;
+                    const isSubForMe = assignment.substituteTeacherUsername === teacherUsername;
+                    const showSubInfo =
+                      isOwner &&
+                      (isSubstitutionMode
+                        ? !!assignment.substituteTeacherUsername
+                        : hasActiveSubstitution(assignment, teacherUsername, selectedDate));
+                    const subTeacherName = assignment.substituteTeacherUsername
+                      ? teachers.find((t) => t.username === assignment.substituteTeacherUsername)
+                          ?.fullName || assignment.substituteTeacherUsername
+                      : '';
+
+                    printCells.push(
+                      <td
+                        key={period.id}
+                        colSpan={span}
+                        className="py-2 px-1 border border-black text-center align-middle leading-tight break-words"
+                      >
+                        <div className="font-bold">{assignment.className}</div>
+                        <div className="font-bold mt-0.5">{assignment.subjectCode}</div>
+                        <div className="mt-0.5">{assignment.subjectName}</div>
+                        {!isOwner && isSubForMe ? (
+                          <div className="text-[8.5px] mt-0.5">
+                            (รับสอนแทน: {assignment.teacherName})
+                          </div>
+                        ) : showSubInfo ? (
+                          <div className="text-[8.5px] mt-0.5">
+                            (สอนแทน: {subTeacherName})
+                          </div>
+                        ) : null}
+                        <div className="text-[8.5px] mt-0.5">
+                          {startP.startTime} - {endP.endTime}
+                        </div>
+                      </td>
+                    );
+                  } else {
+                    printCells.push(
+                      <td
+                        key={period.id}
+                        className="py-2 px-1 border border-black text-center align-middle"
+                      >
+                        -
+                      </td>
+                    );
+                  }
+                }
+
+                return (
+                  <tr key={day}>
+                    <td className="py-2 px-1 border border-black text-center align-middle font-bold leading-tight">
+                      <div>วัน{day}</div>
+                      <div className="text-[8.5px] font-normal mt-0.5">
+                        {dayTotalPeriods} คาบ
+                      </div>
+                    </td>
+                    {printCells}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="overflow-x-auto no-print">
           <table className="w-full text-center border-collapse">
             <thead>
               <tr className="bg-slate-50/80 text-[11px] font-bold text-slate-600 border-b border-slate-200">
@@ -914,7 +1131,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
       {/* Saved Attendance Logs Section as required:
           "แสดงตารางเป็นรายการตามที่บันทึก เป็นรายวิชา ,
           ประกอบด้วย นักเรียน ,วันที่, มาเรียน,ขาด,สาย,ป่วย,กิจ (แสดงเป็นตัวเลขสรุปประจำวัน),(ดู,แก้ไข,ลบ)" */}
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden no-print">
         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h3 className="font-bold text-slate-800 text-base">
@@ -1020,7 +1237,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
 
       {/* Attendance Check Modal (เช็คชื่อนักเรียน) */}
       {isCheckModalOpen && activeAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in no-print">
           <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
             {/* Modal Header */}
             <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/60">
@@ -1207,7 +1424,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
 
       {/* View Detail Modal */}
       {viewingLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in no-print">
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden">
             <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div>
@@ -1299,7 +1516,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
 
       {/* Advance Substitution Modal */}
       {selectedSubAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto no-print">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
               <div className="flex items-center gap-2.5">

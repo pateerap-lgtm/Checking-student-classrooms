@@ -1622,6 +1622,7 @@ export default function App() {
                       attendanceLogs={currentYearAttendanceLogs}
                       calendarEntries={currentYearCalendarEntries}
                       activeYear={activeYear}
+                      systemSettings={settings}
                       pendingAssignment={pendingAttendanceAssignment}
                       onClearPendingAssignment={() => setPendingAttendanceAssignment(null)}
                       onSaveAttendance={handleSaveAttendance}
