@@ -293,8 +293,9 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 40;
 
-  // Filter teacher
+  // Filter teacher & classroom
   const [filterTeacher, setFilterTeacher] = useState<string>('all');
+  const [filterClass, setFilterClass] = useState<string>('all');
 
   // View mode when teacher filter is active: both | timetable | list
   const [viewMode, setViewMode] = useState<'both' | 'timetable' | 'list'>('both');
@@ -679,7 +680,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
     const selectedTeacher =
       initialTeacherUsername ||
       (filterTeacher !== 'all' ? filterTeacher : (teachers[0]?.username || ''));
-    const initialClass = classes[0];
+    const initialClass =
+      (filterClass !== 'all' ? classes.find((c) => c.id === filterClass) : null) || classes[0];
     const initialClassId = initialClass.id;
     const initialClassSubs = subjects.filter(
       (s) =>
@@ -880,12 +882,34 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
       return;
     }
 
-    if (filterTeacher !== 'all') {
-      const teacherObj = teachers.find((t) => t.username === filterTeacher);
+    const hasFilter = filterTeacher !== 'all' || filterClass !== 'all';
+
+    if (hasFilter) {
+      if (filteredAssignments.length === 0) {
+        showToast?.('warning', 'ไม่พบข้อมูลการมอบหมายสอนตามตัวกรองที่เลือก');
+        return;
+      }
+
+      const teacherObj = filterTeacher !== 'all' ? teachers.find((t) => t.username === filterTeacher) : null;
       const teacherName = teacherObj?.fullName || filterTeacher;
+      const className = selectedFilterClassObj?.name || '';
+
+      let title = 'ยืนยันการลบการมอบหมายสอนตามตัวกรอง';
+      let message = '';
+
+      if (filterTeacher !== 'all' && filterClass !== 'all') {
+        message = `คุณต้องการลบข้อมูลการมอบหมายสอนของ "${teacherName}" ในชั้นเรียน "${className}" ทั้งหมด ${filteredAssignments.length} รายการ ใช่หรือไม่? (หากต้องการลบทั้งหมดทุกครูและทุกชั้นเรียน ให้เปลี่ยนตัวกรองเป็นทั้งหมด)`;
+      } else if (filterTeacher !== 'all') {
+        title = 'ยืนยันการลบการมอบหมายสอนของครูท่านนี้';
+        message = `คุณต้องการลบข้อมูลการมอบหมายสอนของ "${teacherName}" ทั้งหมด ${filteredAssignments.length} รายการ ใช่หรือไม่? (หากต้องการลบทั้งหมดทุกครูในระบบ ให้เปลี่ยนตัวกรองเป็น "ครูผู้สอนทุกคน")`;
+      } else {
+        title = 'ยืนยันการลบการมอบหมายสอนของชั้นเรียนนี้';
+        message = `คุณต้องการลบข้อมูลการมอบหมายสอนของชั้นเรียน "${className}" ทั้งหมด ${filteredAssignments.length} รายการ ใช่หรือไม่? (หากต้องการลบทั้งหมดทุกชั้นเรียนในระบบ ให้เปลี่ยนตัวกรองเป็น "ทุกชั้นเรียน")`;
+      }
+
       openConfirm(
-        'ยืนยันการลบการมอบหมายสอนของครูท่านนี้',
-        `คุณต้องการลบข้อมูลการมอบหมายสอนของ "${teacherName}" ทั้งหมด ${filteredAssignments.length} รายการ ใช่หรือไม่? (หากต้องการลบทั้งหมดทุกครูในระบบ ให้เปลี่ยนตัวกรองเป็น "ครูผู้สอนทุกคน")`,
+        title,
+        message,
         () => {
           onDeleteAllAssignments?.(filteredAssignments.map((a) => a.id));
         },
@@ -903,13 +927,27 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
     }
   };
 
+  const selectedFilterClassObj = useMemo(() => {
+    if (filterClass === 'all') return null;
+    return classes.find((c) => c.id === filterClass) || null;
+  }, [classes, filterClass]);
+
   // Filtered assignments
   const filteredAssignments = useMemo(() => {
     return assignments.filter((a) => {
-      if (filterTeacher === 'all') return true;
-      return a.teacherUsername === filterTeacher;
+      if (filterTeacher !== 'all' && a.teacherUsername !== filterTeacher) {
+        return false;
+      }
+      if (filterClass !== 'all') {
+        const matchesClassId = a.classId === filterClass;
+        const matchesClassName = selectedFilterClassObj && a.className === selectedFilterClassObj.name;
+        if (!matchesClassId && !matchesClassName) {
+          return false;
+        }
+      }
+      return true;
     });
-  }, [assignments, filterTeacher]);
+  }, [assignments, filterTeacher, filterClass, selectedFilterClassObj]);
 
   const selectedTeacherObj = useMemo(() => {
     if (filterTeacher === 'all') return null;
@@ -986,30 +1024,59 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
-            <span className="text-xs text-slate-500 font-medium shrink-0">กรองตามครูผู้สอน:</span>
-            <SearchableTeacherSelect
-              value={filterTeacher}
-              onChange={(val) => {
-                setFilterTeacher(val);
-                setCurrentPage(1);
-              }}
-              options={[
-                {
-                  value: 'all',
-                  label: `ครูผู้สอนทุกคน (${assignments.length} คาบ)`,
-                  searchText: 'ครูผู้สอนทุกคน ทั้งหมด all'
-                },
-                ...teachers.map((t) => ({
-                  value: t.username,
-                  label: `${t.fullName} (${assignments.filter((a) => a.teacherUsername === t.username).length} คาบ)`,
-                  searchText: `${t.fullName} ${t.username}`
-                }))
-              ]}
-              searchPlaceholder="ค้นหาชื่อครูผู้สอน..."
-              className="w-full sm:w-72"
-              buttonClassName="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
-            />
+          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+              <span className="text-xs text-slate-500 font-medium shrink-0">กรองตามชั้นเรียน:</span>
+              <SearchableTeacherSelect
+                value={filterClass}
+                onChange={(val) => {
+                  setFilterClass(val);
+                  setCurrentPage(1);
+                }}
+                options={[
+                  {
+                    value: 'all',
+                    label: `ทุกชั้นเรียน (${assignments.length} คาบ)`,
+                    searchText: 'ทุกชั้นเรียน ทั้งหมด all'
+                  },
+                  ...classes.map((c) => ({
+                    value: c.id,
+                    label: `${c.name} (${assignments.filter((a) => a.classId === c.id || a.className === c.name).length} คาบ)`,
+                    searchText: c.name
+                  }))
+                ]}
+                searchPlaceholder="ค้นหาชั้นเรียน..."
+                emptyText="ไม่พบชั้นเรียนที่ค้นหา"
+                className="w-full sm:w-56"
+                buttonClassName="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+              <span className="text-xs text-slate-500 font-medium shrink-0">กรองตามครูผู้สอน:</span>
+              <SearchableTeacherSelect
+                value={filterTeacher}
+                onChange={(val) => {
+                  setFilterTeacher(val);
+                  setCurrentPage(1);
+                }}
+                options={[
+                  {
+                    value: 'all',
+                    label: `ครูผู้สอนทุกคน (${assignments.length} คาบ)`,
+                    searchText: 'ครูผู้สอนทุกคน ทั้งหมด all'
+                  },
+                  ...teachers.map((t) => ({
+                    value: t.username,
+                    label: `${t.fullName} (${assignments.filter((a) => a.teacherUsername === t.username).length} คาบ)`,
+                    searchText: `${t.fullName} ${t.username}`
+                  }))
+                ]}
+                searchPlaceholder="ค้นหาชื่อครูผู้สอน..."
+                className="w-full sm:w-64"
+                buttonClassName="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
+              />
+            </div>
           </div>
         </div>
 
@@ -1083,14 +1150,31 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
               <button
                 type="button"
                 onClick={handleDeleteAll}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-rose-700 font-medium bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer text-xs shadow-2xs"
-                title={filterTeacher !== 'all' ? 'ลบข้อมูลการมอบหมายสอนของครูท่านนี้ทั้งหมด' : 'ลบข้อมูลการมอบหมายสอนทั้งหมด'}
+                disabled={(filterTeacher !== 'all' || filterClass !== 'all') && filteredAssignments.length === 0}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-rose-700 font-medium bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors cursor-pointer text-xs shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                title={
+                  filterTeacher !== 'all' && filterClass !== 'all'
+                    ? 'ลบข้อมูลการมอบหมายสอนตามครูและชั้นเรียนที่กรองอยู่'
+                    : filterTeacher !== 'all'
+                      ? 'ลบข้อมูลการมอบหมายสอนของครูท่านนี้ทั้งหมด'
+                      : filterClass !== 'all'
+                        ? 'ลบข้อมูลการมอบหมายสอนของชั้นเรียนนี้ทั้งหมด'
+                        : 'ลบข้อมูลการมอบหมายสอนทั้งหมด'
+                }
               >
                 <Trash2 className="w-4 h-4 text-rose-600" />
                 <span>ลบทั้งหมด</span>
-                {filterTeacher !== 'all' ? (
+                {filterTeacher !== 'all' && filterClass !== 'all' ? (
+                  <span className="text-[10px] bg-rose-200/80 text-rose-800 px-1.5 py-0.5 rounded-md font-semibold">
+                    ตามตัวกรอง ({filteredAssignments.length})
+                  </span>
+                ) : filterTeacher !== 'all' ? (
                   <span className="text-[10px] bg-rose-200/80 text-rose-800 px-1.5 py-0.5 rounded-md font-semibold">
                     ครูนี้ ({filteredAssignments.length})
+                  </span>
+                ) : filterClass !== 'all' ? (
+                  <span className="text-[10px] bg-rose-200/80 text-rose-800 px-1.5 py-0.5 rounded-md font-semibold">
+                    ชั้นนี้ ({filteredAssignments.length})
                   </span>
                 ) : (
                   <span className="text-[10px] bg-rose-200/80 text-rose-800 px-1.5 py-0.5 rounded-md font-semibold">
@@ -1428,7 +1512,24 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
               {paginatedAssignments.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-slate-400 text-xs">
-                    ยังไม่มีข้อมูลการมอบหมายสอน คลิก "มอบหมายการสอน" เพื่อเริ่มต้น
+                    {assignments.length > 0 && (filterTeacher !== 'all' || filterClass !== 'all') ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <span>ไม่พบข้อมูลการมอบหมายสอนที่ตรงกับเงื่อนไขตัวกรอง</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFilterTeacher('all');
+                            setFilterClass('all');
+                            setCurrentPage(1);
+                          }}
+                          className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors cursor-pointer"
+                        >
+                          ล้างตัวกรองทั้งหมด
+                        </button>
+                      </div>
+                    ) : (
+                      'ยังไม่มีข้อมูลการมอบหมายสอน คลิก "มอบหมายการสอน" เพื่อเริ่มต้น'
+                    )}
                   </td>
                 </tr>
               ) : (
