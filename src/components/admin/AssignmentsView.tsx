@@ -954,20 +954,28 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
     return teachers.find((t) => t.username === filterTeacher) || null;
   }, [teachers, filterTeacher]);
 
-  const teacherTotalPeriods = useMemo(() => {
-    if (!selectedTeacherObj) return 0;
+  const hasTimetableSelection = !!selectedTeacherObj || !!selectedFilterClassObj;
+  const isClassTimetableMode = !!selectedFilterClassObj && !selectedTeacherObj;
+
+  const timetableTotalPeriods = useMemo(() => {
+    if (!hasTimetableSelection) return 0;
     return filteredAssignments.reduce((acc, a) => acc + getAssignmentPeriodSpan(a), 0);
-  }, [selectedTeacherObj, filteredAssignments, teachingPeriods]);
+  }, [hasTimetableSelection, filteredAssignments, teachingPeriods]);
 
-  const teacherClassesCount = useMemo(() => {
-    if (!selectedTeacherObj) return 0;
+  const timetableClassesCount = useMemo(() => {
+    if (!hasTimetableSelection) return 0;
     return new Set(filteredAssignments.map((a) => a.classId || a.className)).size;
-  }, [selectedTeacherObj, filteredAssignments]);
+  }, [hasTimetableSelection, filteredAssignments]);
 
-  const teacherSubjectsCount = useMemo(() => {
-    if (!selectedTeacherObj) return 0;
+  const timetableTeachersCount = useMemo(() => {
+    if (!hasTimetableSelection) return 0;
+    return new Set(filteredAssignments.map((a) => a.teacherUsername)).size;
+  }, [hasTimetableSelection, filteredAssignments]);
+
+  const timetableSubjectsCount = useMemo(() => {
+    if (!hasTimetableSelection) return 0;
     return new Set(filteredAssignments.map((a) => a.subjectId || a.subjectCode)).size;
-  }, [selectedTeacherObj, filteredAssignments]);
+  }, [hasTimetableSelection, filteredAssignments]);
 
   // Handle printing timetable
   const handlePrintTimetable = () => {
@@ -1073,8 +1081,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
               แสดง {paginatedAssignments.length} จากทั้งหมด {filteredAssignments.length} รายการ
             </span>
 
-            {/* View Mode Switcher when filtered by teacher */}
-            {selectedTeacherObj && (
+            {/* View Mode Switcher when filtered by teacher or classroom */}
+            {hasTimetableSelection && (
               <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
                 <button
                   type="button"
@@ -1084,7 +1092,11 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                       ? 'bg-white text-slate-900 shadow-2xs font-bold'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
-                  title="แสดงทั้งตารางสอนและรายการตารางข้อมูล"
+                  title={
+                    isClassTimetableMode
+                      ? 'แสดงทั้งตารางเรียนรายชั้นและรายการตารางข้อมูล'
+                      : 'แสดงทั้งตารางสอนและรายการตารางข้อมูล'
+                  }
                 >
                   <Layers className="w-3.5 h-3.5 text-[#0C7C82]" />
                   <span>ทั้งสองแบบ</span>
@@ -1097,10 +1109,10 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                       ? 'bg-white text-slate-900 shadow-2xs font-bold'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
-                  title="แสดงเฉพาะตารางสอน"
+                  title={isClassTimetableMode ? 'แสดงเฉพาะตารางเรียนรายชั้น' : 'แสดงเฉพาะตารางสอน'}
                 >
                   <Calendar className="w-3.5 h-3.5 text-[#0C7C82]" />
-                  <span>ตารางสอน</span>
+                  <span>{isClassTimetableMode ? 'ตารางเรียน' : 'ตารางสอน'}</span>
                 </button>
                 <button
                   type="button"
@@ -1120,15 +1132,21 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {selectedTeacherObj && (
+            {hasTimetableSelection && (
               <button
                 type="button"
                 onClick={handlePrintTimetable}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
-                title="พิมพ์ตารางสอนประจำสัปดาห์ของครูท่านนี้"
+                title={
+                  isClassTimetableMode
+                    ? 'พิมพ์ตารางเรียนประจำสัปดาห์ของชั้นเรียนนี้'
+                    : 'พิมพ์ตารางสอนประจำสัปดาห์ของครูท่านนี้'
+                }
               >
                 <Printer className="w-4 h-4 text-slate-600" />
-                <span className="hidden sm:inline">พิมพ์ตารางสอน</span>
+                <span className="hidden sm:inline">
+                  {isClassTimetableMode ? 'พิมพ์ตารางเรียน' : 'พิมพ์ตารางสอน'}
+                </span>
               </button>
             )}
 
@@ -1181,8 +1199,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
         </div>
       </div>
 
-      {/* FEATURE: เมื่อกรองตามครูผู้สอน ให้แสดงเป็นตารางสอนด้วย (Weekly Timetable Grid) */}
-      {selectedTeacherObj && (
+      {/* FEATURE: เมื่อกรองตามครูผู้สอนหรือชั้นเรียน ให้แสดงเป็นตารางสอน/ตารางเรียนรายสัปดาห์ (Weekly Timetable Grid) */}
+      {hasTimetableSelection && (
         <div id="teacher-timetable-print-area">
           {/* Print-Only Plain Black & White Single-Page Landscape Timetable */}
           <div className="hidden print:block print-bw-single-page w-full">
@@ -1191,17 +1209,25 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                 {systemSettings?.schoolName || 'ระบบบริหารจัดการสถานศึกษา'}
               </h1>
               <h2 className="text-[12px] font-bold leading-tight mt-0.5">
-                ตารางสอนประจำสัปดาห์
+                {isClassTimetableMode ? 'ตารางเรียนประจำสัปดาห์' : 'ตารางสอนประจำสัปดาห์'}
               </h2>
               <p className="text-[10.5px] leading-tight mt-0.5">
-                ครูผู้สอน: <strong>{selectedTeacherObj.fullName}</strong>
-                {selectedFilterClassObj ? (
+                {isClassTimetableMode ? (
                   <>
-                    {' '}| ชั้นเรียน: <strong>{selectedFilterClassObj.name}</strong>
+                    ชั้นเรียน: <strong>{selectedFilterClassObj!.name}</strong>
                   </>
-                ) : null}{' '}
+                ) : (
+                  <>
+                    ครูผู้สอน: <strong>{selectedTeacherObj!.fullName}</strong>
+                    {selectedFilterClassObj ? (
+                      <>
+                        {' '}| ชั้นเรียน: <strong>{selectedFilterClassObj.name}</strong>
+                      </>
+                    ) : null}
+                  </>
+                )}{' '}
                 | ปีการศึกษา: <strong>{activeYear?.name || '2569'}</strong> | รวม{' '}
-                <strong>{teacherTotalPeriods}</strong> คาบ/สัปดาห์
+                <strong>{timetableTotalPeriods}</strong> คาบ/สัปดาห์
               </p>
             </div>
 
@@ -1288,9 +1314,19 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                           colSpan={span}
                           className="py-2 px-1 border border-black text-center align-middle leading-tight break-words"
                         >
-                          <div className="font-bold">{assignment.className}</div>
-                          <div className="font-bold mt-0.5">{assignment.subjectCode}</div>
-                          <div className="mt-0.5">{assignment.subjectName}</div>
+                          {isClassTimetableMode ? (
+                            <>
+                              <div className="font-bold">{assignment.subjectCode}</div>
+                              <div className="font-bold mt-0.5">{assignment.subjectName}</div>
+                              <div className="mt-0.5">{assignment.teacherName}</div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="font-bold">{assignment.className}</div>
+                              <div className="font-bold mt-0.5">{assignment.subjectCode}</div>
+                              <div className="mt-0.5">{assignment.subjectName}</div>
+                            </>
+                          )}
                           {assignment.substituteTeacherUsername && (
                             <div className="text-[8.5px] mt-0.5">
                               (สอนแทน: {teachers.find((t) => t.username === assignment.substituteTeacherUsername)?.fullName || assignment.substituteTeacherUsername})
@@ -1335,65 +1371,91 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 no-print">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#0C7C82] to-[#35B4B0] text-white flex items-center justify-center shadow-md shadow-[#0C7C82]/20 shrink-0">
-                <Calendar className="w-6 h-6" />
+                {isClassTimetableMode ? (
+                  <GraduationCap className="w-6 h-6" />
+                ) : (
+                  <Calendar className="w-6 h-6" />
+                )}
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-[#0C7C82] border border-teal-200">
-                    ตารางสอนรายสัปดาห์ (Weekly Timetable)
+                    {isClassTimetableMode
+                      ? 'ตารางเรียนรายชั้น (Class Timetable)'
+                      : 'ตารางสอนรายสัปดาห์ (Weekly Timetable)'}
                   </span>
                   <span className="text-xs text-slate-400">
                     ปีการศึกษา {activeYear?.name || '2569'}
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-slate-800 mt-0.5 flex items-center gap-2">
-                  <span>คุณครู{selectedTeacherObj.fullName}</span>
-                  <span className="text-xs font-normal text-slate-500 font-mono">
-                    (@{selectedTeacherObj.username})
-                  </span>
+                <h3 className="text-lg font-bold text-slate-800 mt-0.5 flex flex-wrap items-center gap-2">
+                  {isClassTimetableMode ? (
+                    <span>ชั้นเรียน {selectedFilterClassObj!.name}</span>
+                  ) : (
+                    <>
+                      <span>คุณครู{selectedTeacherObj!.fullName}</span>
+                      <span className="text-xs font-normal text-slate-500 font-mono">
+                        (@{selectedTeacherObj!.username})
+                      </span>
+                      {selectedFilterClassObj && (
+                        <span className="text-xs font-semibold text-[#0C7C82] bg-teal-50 px-2 py-0.5 rounded-md border border-teal-100">
+                          ชั้นเรียน {selectedFilterClassObj.name}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </h3>
               </div>
             </div>
 
-            {/* Teaching Stats summary */}
+            {/* Teaching / Class Stats summary */}
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center gap-2 bg-slate-50 px-3.5 py-2 rounded-2xl border border-slate-200/80 text-xs text-slate-700">
                 <span className="flex items-center gap-1.5 font-bold text-[#0C7C82]">
                   <Clock className="w-4 h-4 text-[#0C7C82]" />
-                  <span>รวม <strong>{teacherTotalPeriods}</strong> คาบ/สัปดาห์</span>
+                  <span>รวม <strong>{timetableTotalPeriods}</strong> คาบ/สัปดาห์</span>
                 </span>
                 <span className="text-slate-300">•</span>
-                <span className="flex items-center gap-1 font-medium">
-                  <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{teacherClassesCount} ชั้นเรียน</span>
-                </span>
+                {isClassTimetableMode ? (
+                  <span className="flex items-center gap-1 font-medium">
+                    <User className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{timetableTeachersCount} ครูผู้สอน</span>
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1 font-medium">
+                    <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{timetableClassesCount} ชั้นเรียน</span>
+                  </span>
+                )}
                 <span className="text-slate-300">•</span>
                 <span className="flex items-center gap-1 font-medium">
                   <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{teacherSubjectsCount} รายวิชา</span>
+                  <span>{timetableSubjectsCount} รายวิชา</span>
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Timetable Weekly Table Grid (Screen Only) */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 no-print">
-            <table className="w-full text-center border-collapse text-xs">
+          {/* Timetable Weekly Table Grid (Screen Only - Fit to screen without horizontal scrollbar) */}
+          <div className="w-full overflow-hidden rounded-2xl border border-slate-200 no-print">
+            <table className="w-full table-fixed text-center border-collapse text-[11px]">
               <thead>
-                <tr className="bg-slate-50/90 text-[11px] font-bold text-slate-700 border-b border-slate-200">
-                  <th className="py-3.5 px-3 w-28 border-r border-slate-200 bg-slate-100/90 text-slate-800 font-black">
+                <tr className="bg-slate-50/90 text-[10px] sm:text-[11px] font-bold text-slate-700 border-b border-slate-200">
+                  <th className="py-2.5 px-1 w-[68px] sm:w-[86px] border-r border-slate-200 bg-slate-100/90 text-slate-800 font-black">
                     วัน / คาบ
                   </th>
                   {sortedPeriods.map((p) => (
                     <th
                       key={p.id}
-                      className={`py-3 px-2 border-r border-slate-200 min-w-[130px] ${
-                        p.isLunchBreak ? 'bg-amber-50/80 text-amber-900 font-black' : ''
+                      className={`py-2.5 px-1 border-r border-slate-200 last:border-r-0 ${
+                        p.isLunchBreak ? 'w-[54px] sm:w-[68px] bg-amber-50/80 text-amber-900 font-black' : ''
                       }`}
                     >
-                      <div className="font-extrabold">{p.isLunchBreak ? '🍽️ พักกลางวัน' : p.name}</div>
-                      <div className="text-[10px] font-mono font-normal text-slate-500 mt-0.5">
-                        {p.startTime} - {p.endTime} น.
+                      <div className="font-extrabold truncate leading-tight">
+                        {p.isLunchBreak ? 'พักกลางวัน' : p.name}
+                      </div>
+                      <div className="text-[9px] sm:text-[9.5px] font-mono font-normal text-slate-500 mt-0.5 leading-tight truncate">
+                        {p.startTime}-{p.endTime}
                       </div>
                     </th>
                   ))}
@@ -1423,9 +1485,9 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                       cells.push(
                         <td
                           key={period.id}
-                          className="p-2 border-r border-slate-200 bg-amber-50/40 text-amber-900 text-[11px] font-semibold text-center align-middle"
+                          className="p-1 border-r border-slate-200 last:border-r-0 bg-amber-50/40 text-amber-900 text-[10px] font-semibold text-center align-middle"
                         >
-                          <div className="py-3 px-1 text-slate-400 font-medium">
+                          <div className="py-2 px-0.5 text-slate-400 font-medium leading-tight break-words">
                             พักกลางวัน
                           </div>
                         </td>
@@ -1461,64 +1523,78 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                         <td
                           key={period.id}
                           colSpan={span}
-                          className="p-1.5 border-r border-slate-200 align-top"
+                          className="p-1 border-r border-slate-200 last:border-r-0 align-top"
                         >
                           <div
-                            className="group relative h-full min-h-[102px] rounded-2xl p-2.5 border transition-all hover:shadow-md cursor-pointer flex flex-col justify-between"
+                            className="group relative h-full min-h-[92px] rounded-xl p-1.5 border transition-all hover:shadow-md cursor-pointer flex flex-col justify-between overflow-hidden min-w-0"
                             style={{
                               backgroundColor: assignment.substituteTeacherUsername ? '#FEF2F2' : `${assignment.color || '#0C7C82'}12`,
                               borderColor: assignment.substituteTeacherUsername ? '#F87171' : `${assignment.color || '#0C7C82'}50`
                             }}
                             onClick={() => openEditModal(assignment)}
-                            title="คลิกเพื่อแก้ไขการมอบหมายสอน"
+                            title={`${assignment.subjectCode} ${assignment.subjectName} (${assignment.teacherName}) • คลิกเพื่อแก้ไข`}
                           >
-                            <div>
-                              <div className="flex items-start justify-between gap-1 mb-1">
+                            <div className="min-w-0">
+                              <div className="flex items-start justify-between gap-0.5 mb-1 min-w-0">
                                 <span
-                                  className="px-2 py-0.5 rounded-md text-[11px] font-black shadow-2xs"
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-black shadow-2xs truncate max-w-full"
                                   style={{
                                     backgroundColor: assignment.substituteTeacherUsername ? '#DC2626' : (assignment.color || '#0C7C82'),
                                     color: '#ffffff'
                                   }}
                                 >
-                                  {assignment.className}
+                                  {isClassTimetableMode ? assignment.subjectCode : assignment.className}
                                 </span>
 
                                 {span > 1 && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white text-slate-700 border border-slate-200 shadow-2xs font-mono">
+                                  <span className="px-1 py-0.5 rounded text-[9px] font-bold bg-white text-slate-700 border border-slate-200 shadow-2xs font-mono shrink-0">
                                     {span} คาบ
                                   </span>
                                 )}
                               </div>
 
-                              <div className="text-left mt-1">
-                                <div className={`font-extrabold text-xs leading-snug ${assignment.substituteTeacherUsername ? 'text-red-700' : 'text-slate-900'}`}>
-                                  {assignment.subjectCode}
-                                </div>
-                                <div className={`text-[11px] font-medium line-clamp-2 leading-tight mt-0.5 ${assignment.substituteTeacherUsername ? 'text-red-900' : 'text-slate-700'}`}>
-                                  {assignment.subjectName}
-                                </div>
+                              <div className="text-left mt-0.5 min-w-0">
+                                {isClassTimetableMode ? (
+                                  <>
+                                    <div className={`font-extrabold text-[10.5px] leading-tight line-clamp-2 break-words ${assignment.substituteTeacherUsername ? 'text-red-700' : 'text-slate-900'}`}>
+                                      {assignment.subjectName}
+                                    </div>
+                                    <div className={`text-[10px] font-medium flex items-center gap-0.5 mt-1 min-w-0 ${assignment.substituteTeacherUsername ? 'text-red-900' : 'text-slate-700'}`}>
+                                      <User className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                                      <span className="truncate">{assignment.teacherName}</span>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <>
+                                    <div className={`font-extrabold text-[10.5px] leading-tight truncate ${assignment.substituteTeacherUsername ? 'text-red-700' : 'text-slate-900'}`}>
+                                      {assignment.subjectCode}
+                                    </div>
+                                    <div className={`text-[10px] font-medium line-clamp-2 leading-tight mt-0.5 break-words ${assignment.substituteTeacherUsername ? 'text-red-900' : 'text-slate-700'}`}>
+                                      {assignment.subjectName}
+                                    </div>
+                                  </>
+                                )}
                                 {assignment.substituteTeacherUsername && (
-                                  <div className="mt-1 font-bold text-[10px] text-red-800 bg-red-100 border border-red-300 px-1.5 py-0.5 rounded-md inline-block">
+                                  <div className="mt-1 font-bold text-[9px] text-red-800 bg-red-100 border border-red-300 px-1 py-0.5 rounded truncate max-w-full">
                                     สอนแทน: {teachers.find((t) => t.username === assignment.substituteTeacherUsername)?.fullName || assignment.substituteTeacherUsername}
                                   </div>
                                 )}
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between gap-1 mt-2 pt-1 border-t border-slate-200/60 text-[10px]">
-                              <span className="font-mono text-slate-500 font-medium">
-                                {startP.startTime} - {endP.endTime}
+                            <div className="flex flex-wrap items-center justify-between gap-0.5 mt-1.5 pt-1 border-t border-slate-200/60 text-[9px] min-w-0">
+                              <span className="font-mono text-slate-500 font-medium truncate">
+                                {startP.startTime}-{endP.endTime}
                               </span>
 
                               <div
-                                className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity no-print"
+                                className="flex items-center gap-0.5 opacity-80 group-hover:opacity-100 transition-opacity no-print shrink-0"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(assignment)}
-                                  className="p-1 rounded-md bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs cursor-pointer"
+                                  className="p-0.5 rounded bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs cursor-pointer"
                                   title="แก้ไข"
                                 >
                                   <Edit2 className="w-2.5 h-2.5" />
@@ -1526,7 +1602,7 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleDelete(assignment)}
-                                  className="p-1 rounded-md bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 shadow-2xs cursor-pointer"
+                                  className="p-0.5 rounded bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 shadow-2xs cursor-pointer"
                                   title="ลบ"
                                 >
                                   <Trash2 className="w-2.5 h-2.5" />
@@ -1540,15 +1616,15 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                       cells.push(
                         <td
                           key={period.id}
-                          className="p-1.5 border-r border-slate-200 align-middle text-center group transition-colors hover:bg-teal-50/30 cursor-pointer"
-                          onClick={() => openAddModal(filterTeacher, day, period.id)}
+                          className="p-1 border-r border-slate-200 last:border-r-0 align-middle text-center group transition-colors hover:bg-teal-50/30 cursor-pointer"
+                          onClick={() => openAddModal(filterTeacher !== 'all' ? filterTeacher : undefined, day, period.id)}
                           title={`คลิกเพื่อมอบหมายการสอน วัน${day} ${period.name} (${period.startTime}-${period.endTime})`}
                         >
-                          <div className="h-full min-h-[102px] py-3 px-1 rounded-2xl border-2 border-dashed border-slate-200 group-hover:border-[#0C7C82] group-hover:bg-white flex flex-col items-center justify-center gap-1 transition-all">
-                            <div className="w-6 h-6 rounded-full bg-slate-100 group-hover:bg-[#0C7C82] flex items-center justify-center transition-colors">
-                              <Plus className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
+                          <div className="h-full min-h-[92px] py-2 px-0.5 rounded-xl border border-dashed border-slate-200 group-hover:border-[#0C7C82] group-hover:bg-white flex flex-col items-center justify-center gap-0.5 transition-all">
+                            <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-[#0C7C82] flex items-center justify-center transition-colors">
+                              <Plus className="w-3 h-3 text-slate-400 group-hover:text-white transition-colors" />
                             </div>
-                            <span className="text-[10px] text-slate-400 group-hover:text-[#0C7C82] font-semibold">
+                            <span className="text-[9.5px] text-slate-400 group-hover:text-[#0C7C82] font-semibold">
                               ว่าง
                             </span>
                           </div>
@@ -1560,15 +1636,15 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                   return (
                     <tr key={day} className="hover:bg-slate-50/30 transition-colors">
                       <td
-                        className={`p-3 border-r border-slate-200 text-center align-middle font-bold ${dayConfig.bg}`}
+                        className={`p-1.5 border-r border-slate-200 text-center align-middle font-bold ${dayConfig.bg}`}
                       >
                         <div className="flex flex-col items-center justify-center gap-1">
                           <span
-                            className={`px-2.5 py-1 rounded-lg text-xs font-black shadow-2xs ${dayConfig.badge}`}
+                            className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-black shadow-2xs truncate max-w-full ${dayConfig.badge}`}
                           >
                             {dayConfig.label}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-semibold">
+                          <span className="text-[10px] text-slate-500 font-semibold">
                             {dayTotalPeriods} คาบ
                           </span>
                         </div>
@@ -1595,23 +1671,23 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
         </div>
       )}
 
-      {/* Tip Banner when "All Teachers" is selected */}
-      {filterTeacher === 'all' && (
+      {/* Tip Banner when no teacher or classroom filter is selected */}
+      {!hasTimetableSelection && (
         <div className="p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200 text-teal-900 text-xs flex items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#0C7C82] shrink-0" />
             <span>
-              <strong>คำแนะนำ:</strong> เลือกครูผู้สอนจากตัวกรองด้านบน หรือคลิกที่ชื่อครูในตารางด้านล่าง เพื่อเปิดดูตารางสอนประจำสัปดาห์ (Timetable) เฉพาะบุคคล
+              <strong>คำแนะนำ:</strong> เลือกชั้นเรียนหรือครูผู้สอนจากตัวกรองด้านบน หรือคลิกที่ชั้นเรียน/ชื่อครูในตารางด้านล่าง เพื่อเปิดดูตารางเรียนรายชั้นหรือตารางสอนประจำสัปดาห์ (Timetable)
             </span>
           </div>
           <span className="text-[11px] font-semibold text-teal-700 bg-white px-2 py-0.5 rounded-md border border-teal-200 shrink-0 hidden sm:inline">
-            รองรับการพิมพ์ตารางสอน
+            รองรับการพิมพ์ตารางเรียน/ตารางสอน
           </span>
         </div>
       )}
 
-      {/* Report Table by Teacher (แสดงรายงานเป็นตารางตามชื่อครูผู้สอน) */}
-      {(viewMode !== 'timetable' || filterTeacher === 'all') && (
+      {/* Report Table by Teacher / Class */}
+      {(viewMode !== 'timetable' || !hasTimetableSelection) && (
         <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden no-print">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -1687,9 +1763,23 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                       {a.periodName}
                     </td>
                     <td className="py-4 px-6 font-medium text-slate-800">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const matchedCls = classes.find(
+                            (c) => c.id === a.classId || c.name === a.className
+                          );
+                          if (matchedCls) {
+                            setFilterClass(matchedCls.id);
+                            setFilterTeacher('all');
+                            setCurrentPage(1);
+                          }
+                        }}
+                        className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-teal-50 hover:text-[#0C7C82] text-slate-700 transition-colors cursor-pointer"
+                        title="คลิกเพื่อกรองและเปิดดูตารางเรียนรายชั้นนี้"
+                      >
                         {a.className}
-                      </span>
+                      </button>
                     </td>
                     <td className="py-4 px-6 text-xs text-slate-800">
                       <span className="font-mono font-bold text-[#0C7C82] mr-1.5">{a.subjectCode}</span>
