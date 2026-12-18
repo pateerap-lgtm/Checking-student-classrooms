@@ -61,6 +61,77 @@
   .print-bw-single-page img {
     filter: grayscale(100%) contrast(1.15) !important;
   }
+
+  /* Pure Black & White printing (including all backgrounds) for Teacher and Admin views */
+  [data-user-role="teacher"],
+  [data-user-role="admin"],
+  [data-user-role="teacher"] *:not(svg):not(svg *),
+  [data-user-role="admin"] *:not(svg):not(svg *),
+  [data-user-role="teacher"] *::before,
+  [data-user-role="teacher"] *::after,
+  [data-user-role="admin"] *::before,
+  [data-user-role="admin"] *::after {
+    color: #000000 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    border-color: #000000 !important;
+    outline-color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  [data-user-role="teacher"] svg,
+  [data-user-role="teacher"] svg *,
+  [data-user-role="admin"] svg,
+  [data-user-role="admin"] svg * {
+    color: #000000 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-user-role="teacher"] img,
+  [data-user-role="admin"] img {
+    filter: grayscale(100%) contrast(1.15) !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  [data-user-role="teacher"] table,
+  [data-user-role="admin"] table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  [data-user-role="teacher"] th,
+  [data-user-role="teacher"] td,
+  [data-user-role="admin"] th,
+  [data-user-role="admin"] td {
+    border: 1px solid #000000 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  [data-user-role="teacher"] thead th,
+  [data-user-role="admin"] thead th {
+    font-weight: 700 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
+  [data-user-role="teacher"] tbody tr,
+  [data-user-role="admin"] tbody tr {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
 }
 
 @keyframes pulse-subtle {

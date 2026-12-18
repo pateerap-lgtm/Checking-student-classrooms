@@ -655,7 +655,7 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
       </div>
 
       {/* Printable Report Sheet Container */}
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden print:border-none print:shadow-none print:rounded-none">
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden print:overflow-visible print:border-none print:shadow-none print:rounded-none">
         {/* Official Print Header (Visible only in Print / PDF) */}
         <div className="hidden print:block p-4 border-b-2 border-slate-800 text-center space-y-2 mb-4">
           <div className="flex items-center justify-center gap-3">
@@ -725,7 +725,7 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
           </h3>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto print:overflow-visible">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 border-y border-slate-200 text-slate-700 font-bold text-[11px] print:bg-slate-100 print:text-black">
@@ -849,7 +849,7 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
               </h3>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-y border-slate-200 text-slate-700 font-bold text-[11px] print:bg-slate-100 print:text-black">

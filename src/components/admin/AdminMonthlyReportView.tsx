@@ -839,7 +839,7 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
       </div>
 
       {/* Main Report Table Container (Screen + Printable) */}
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden print:border-none print:shadow-none print:rounded-none">
+      <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden print:overflow-visible print:border-none print:shadow-none print:rounded-none">
         {/* Official Print Header */}
         <div className="hidden print:block p-4 border-b-2 border-slate-800 text-center space-y-2 mb-4">
           <div className="flex items-center justify-center gap-3">
@@ -901,7 +901,7 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
 
         {/* VIEW 1: By Teacher Summary Table */}
         {viewTab === 'by_teacher' && (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-y border-slate-200 text-slate-700 font-bold text-[11px] print:bg-slate-100 print:text-black">
@@ -959,7 +959,7 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
                       </td>
                       <td className="py-3 px-3 text-center font-bold text-red-600 border-r border-slate-100 print:border-slate-800">
                         {row.uncheckedPeriods > 0 ? (
-                          <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 print:bg-transparent">
+                          <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 print:p-0 print:bg-transparent print:text-black">
                             {row.uncheckedPeriods}
                           </span>
                         ) : (
@@ -1001,7 +1001,7 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
 
         {/* VIEW 2: By Date Summary Table (Daily Roll-up across the month) */}
         {viewTab === 'by_date' && (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-y border-slate-200 text-slate-700 font-bold text-[11px] print:bg-slate-100 print:text-black">
@@ -1050,8 +1050,8 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
                       <td className="py-3 px-3 border-r border-slate-100 print:border-slate-800">
                         <span className="font-semibold text-slate-700">วัน{d.dayOfWeek}</span>
                         {d.isOpenedNormal && (
-                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">
-                            เปิดสอนปกติ
+                          <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold print:p-0 print:bg-transparent print:text-black">
+                            (เปิดสอนปกติ)
                           </span>
                         )}
                       </td>
@@ -1077,7 +1077,7 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
 
         {/* VIEW 3: Detailed Slot-by-Slot Table */}
         {viewTab === 'detail_slots' && (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto print:overflow-visible">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-y border-slate-200 text-slate-700 font-bold text-[11px] print:bg-slate-100 print:text-black">
@@ -1142,11 +1142,11 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
                       </td>
                       <td className="py-3 px-3 text-center border-r border-slate-100 print:border-slate-800">
                         {slot.isChecked ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 print:bg-transparent print:text-black">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 print:p-0 print:bg-transparent print:text-black">
                             เช็คชื่อแล้ว
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 print:bg-transparent print:text-black">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 print:p-0 print:bg-transparent print:text-black">
                             ยังไม่เช็คชื่อ
                           </span>
                         )}
@@ -1154,7 +1154,7 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
                       <td className="py-3 px-3 border-r border-slate-100 print:border-slate-800">
                         <div className="font-bold text-slate-800">{slot.responsibleTeacherName}</div>
                         {slot.isSubstituted && (
-                          <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">
+                          <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700 print:p-0 print:bg-transparent print:text-black">
                             สอนแทน {slot.teacherName}
                           </span>
                         )}

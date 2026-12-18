@@ -32,7 +32,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
 
   const handleVerify = useCallback(
     (enteredPin: string) => {
-      const targetPin = (expectedPin || '000000').trim();
+      const targetPin = (expectedPin || '4164946').trim();
       if (enteredPin === targetPin) {
         setIsSuccess(true);
         setError(null);

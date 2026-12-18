@@ -139,7 +139,7 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
     if (dirUser && dirUser.fullName && dirUser.fullName.trim()) {
       return dirUser.fullName.trim();
     }
-    return 'ดร.สุรัตน์ มีเกียรติ';
+    return 'นายวรพงษ์ ศรีเมือง';
   }, [settings.directorName, allUsers]);
 
   // --- DAILY TEACHER ATTENDANCE AUDIT STATE & COMPUTATIONS ---
@@ -844,7 +844,15 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
             <div className="text-[11px] text-slate-800 font-medium">ร้อยละเวลาเรียน</div>
             <div className="text-lg font-extrabold text-slate-900">{stats.rate}%</div>
             <div className="text-[10px] font-bold text-[#0C7C82]">
-              {isPassedStandard ? '✓ ผ่านเกณฑ์' : '⚠️ ต่ำกว่า 80%'}
+              {isPassedStandard ? (
+                '✓ ผ่านเกณฑ์'
+              ) : (
+                <>
+                  <span className="print:hidden">⚠️ </span>
+                  <span className="hidden print:inline">! </span>
+                  ต่ำกว่า 80%
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -1955,9 +1963,9 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
                         {t.status === 'completed' ? (
                           <span className="text-emerald-800">✓ ครบทุกวิชา</span>
                         ) : t.status === 'incomplete' ? (
-                          <span className="text-amber-800">⚠️ ยังไม่ครบ ({t.remainingCount} วิชา)</span>
+                          <span className="text-amber-800">! ยังไม่ครบ ({t.remainingCount} วิชา)</span>
                         ) : (
-                          <span className="text-red-700">❌ ยังไม่เช็ค</span>
+                          <span className="text-red-700">✗ ยังไม่เช็ค</span>
                         )}
                       </td>
                       <td className="py-1.5 px-3 border border-slate-600 text-left text-[10.5px]">
@@ -2007,7 +2015,7 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
 
       {/* VIEW 1: ทั้งชั้นเรียน (CLASS ATTENDANCE SHEET) */}
       {reportMode === 'class' && (
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm print:p-0 print:border-none print:shadow-none print:w-full overflow-hidden">
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm print:p-0 print:border-none print:shadow-none print:w-full overflow-hidden print:overflow-visible">
           {/* Official Document Header */}
           <div className="text-center pb-3 mb-3 border-b-2 border-slate-800 space-y-1">
             <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
@@ -2065,7 +2073,7 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
           </div>
 
           {/* Attendance Matrix Table */}
-          <div className="overflow-x-auto w-full">
+          <div className="overflow-x-auto w-full print:overflow-visible">
             <table className="w-full text-center border-collapse border border-slate-600 text-xs text-slate-900 print:text-[9px] print:w-full">
               <thead>
                 {/* Top Header Row */}

@@ -1115,7 +1115,7 @@ export default function App() {
         <AdminPinModal
           isOpen={isAdminPinModalOpen}
           onClose={() => setIsAdminPinModalOpen(false)}
-          expectedPin={settings.adminPin || '000000'}
+          expectedPin={settings.adminPin || '4164946'}
           onLoginSuccess={handleLoginSuccess}
         />
         <Footer schoolName={settings.schoolName} />
@@ -1148,7 +1148,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-['Sarabun',sans-serif]">
+    <div
+      data-user-role={currentUser.role}
+      className="min-h-screen bg-slate-50 flex flex-col font-['Sarabun',sans-serif] print:bg-white"
+    >
       {/* Top Application Header (Visible on Desktop & Mobile) */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-2xs no-print">
         <div className="px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">

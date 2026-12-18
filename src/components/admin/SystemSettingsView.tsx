@@ -15,14 +15,14 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
 }) => {
   const [schoolName, setSchoolName] = useState(settings.schoolName);
   const [affiliationName, setAffiliationName] = useState(settings.affiliationName);
-  const [directorName, setDirectorName] = useState(settings.directorName || 'ดร.สุรัตน์ มีเกียรติ');
+  const [directorName, setDirectorName] = useState(settings.directorName || 'นายวรพงษ์ ศรีเมือง');
   const [logoUrl, setLogoUrl] = useState(settings.logoUrl || '');
   const [previewUrl, setPreviewUrl] = useState(settings.logoUrl || '');
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   // Admin PIN management state
-  const currentPin = settings.adminPin || '000000';
+  const currentPin = settings.adminPin || '4164946';
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
         affiliationName: affiliationName.trim(),
         directorName: directorName.trim(),
         logoUrl: logoUrl,
-        adminPin: settings.adminPin || '000000',
+        adminPin: settings.adminPin || '4164946',
         updatedAt: new Date().toISOString()
       });
       setSavedSuccess(true);
@@ -119,10 +119,10 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
         affiliationName: affiliationName.trim(),
         directorName: directorName.trim(),
         logoUrl: logoUrl,
-        adminPin: '000000',
+        adminPin: '4164946',
         updatedAt: new Date().toISOString()
       });
-      setPinSuccess('รีเซ็ตรหัส PIN กลับเป็นค่าเริ่มต้น (000000) เรียบร้อยแล้ว');
+      setPinSuccess('รีเซ็ตรหัส PIN กลับเป็นค่าเริ่มต้น (4164946) เรียบร้อยแล้ว');
       setNewPin('');
       setConfirmPin('');
       setTimeout(() => setPinSuccess(null), 4000);
@@ -255,7 +255,7 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
                 type="text"
                 value={directorName}
                 onChange={(e) => setDirectorName(e.target.value)}
-                placeholder="เช่น ดร.สุรัตน์ มีเกียรติ หรือ นายสมศักดิ์ สุขใจ"
+                placeholder="เช่น นายวรพงษ์ ศรีเมือง"
                 className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] text-sm text-slate-800 bg-white"
               />
             </div>
@@ -312,7 +312,7 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
                 <div className="text-sm font-bold font-mono tracking-widest text-slate-800 flex items-center gap-2">
                   <span>●●●●●●</span>
                   <span className="text-[11px] font-sans font-normal text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">
-                    {currentPin === '000000' ? 'ใช้รหัสเริ่มต้น (000000)' : 'กำหนดรหัสเฉพาะแล้ว'}
+                    {currentPin === '4164946' ? 'ใช้รหัสเริ่มต้น (4164946)' : 'กำหนดรหัสเฉพาะแล้ว'}
                   </span>
                 </div>
               </div>
@@ -321,10 +321,10 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
             <button
               type="button"
               onClick={handleResetPinDefault}
-              disabled={isSavingPin || currentPin === '000000'}
+              disabled={isSavingPin || currentPin === '4164946'}
               className="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
             >
-              รีเซ็ตเป็นค่าเริ่มต้น (000000)
+              รีเซ็ตเป็นค่าเริ่มต้น (4164946)
             </button>
           </div>
 

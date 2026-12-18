@@ -643,7 +643,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
         </div>
       ) : (
         /* Report Table Container (Screen + Printable) */
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden print:border-none print:shadow-none print:rounded-none">
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden print:overflow-visible print:border-none print:shadow-none print:rounded-none">
           {/* Print Only Official Header */}
           <div className="hidden print:block p-4 border-b-2 border-slate-800 text-center space-y-2 mb-4">
             <div className="flex items-center justify-center gap-3">
@@ -705,7 +705,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
 
           {/* TABLE 1: เช็คชื่อแล้ว (Checked Table) */}
           {statusFilter === 'checked' && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-emerald-50/70 border-y border-emerald-200 text-emerald-900 font-bold text-[11px] print:bg-slate-100 print:text-black">
@@ -764,7 +764,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                         <td className="py-3 px-3 border-r border-slate-100 print:border-slate-800">
                           <div className="font-bold text-slate-800">{row.responsibleTeacherName}</div>
                           {row.isSubstituted && (
-                            <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">
+                            <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700 print:p-0 print:bg-transparent print:text-black">
                               สอนแทน {row.teacherName}
                             </span>
                           )}
@@ -777,7 +777,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                           <div className="font-bold text-slate-800">
                             {row.subjectCode} {row.subjectName}
                           </div>
-                          <span className="inline-block mt-0.5 text-[10px] font-bold text-[#0C7C82] bg-teal-50 px-2 py-0.5 rounded-full">
+                          <span className="inline-block mt-0.5 text-[10px] font-bold text-[#0C7C82] bg-teal-50 px-2 py-0.5 rounded-full print:p-0 print:bg-transparent print:text-black">
                             {row.className}
                           </span>
                         </td>
@@ -822,7 +822,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
 
           {/* TABLE 2: ยังไม่เช็คชื่อ (Unchecked Table) */}
           {statusFilter === 'unchecked' && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-red-50/70 border-y border-red-200 text-red-900 font-bold text-[11px] print:bg-slate-100 print:text-black">
@@ -869,7 +869,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                         <td className="py-3 px-3 border-r border-slate-100 print:border-slate-800">
                           <div className="font-bold text-slate-800">{row.responsibleTeacherName}</div>
                           {row.isSubstituted && (
-                            <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">
+                            <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700 print:p-0 print:bg-transparent print:text-black">
                               สอนแทน {row.teacherName}
                             </span>
                           )}
@@ -885,7 +885,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                           {row.subjectCode} {row.subjectName}
                         </td>
                         <td className="py-3 px-3 text-center border-r border-slate-100 print:border-slate-800">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-[#0C7C82]">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-[#0C7C82] print:p-0 print:bg-transparent print:text-black">
                             {row.className}
                           </span>
                         </td>
@@ -893,7 +893,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                           {row.classStudentCount}
                         </td>
                         <td className="py-3 px-3 text-center border-r border-slate-100 print:border-slate-800">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-100 text-red-700 print:bg-transparent print:text-black">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-100 text-red-700 print:p-0 print:bg-transparent print:text-black">
                             <AlertCircle className="w-3 h-3 no-print" />
                             <span>ยังไม่เช็คชื่อ</span>
                           </span>
@@ -913,7 +913,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
 
           {/* TABLE 3: รวมทั้งหมด (All Combined Table) */}
           {statusFilter === 'all' && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-y border-slate-200 text-slate-700 font-bold text-[11px] print:bg-slate-100 print:text-black">
@@ -976,12 +976,12 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                         </td>
                         <td className="py-3 px-3 text-center border-r border-slate-100 print:border-slate-800">
                           {row.isChecked ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 print:bg-transparent print:text-black">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 print:p-0 print:bg-transparent print:text-black">
                               <CheckCircle2 className="w-3 h-3 no-print" />
                               <span>เช็คชื่อแล้ว</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 print:bg-transparent print:text-black">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 print:p-0 print:bg-transparent print:text-black">
                               <XCircle className="w-3 h-3 no-print" />
                               <span>ยังไม่เช็คชื่อ</span>
                             </span>
@@ -990,7 +990,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                         <td className="py-3 px-3 border-r border-slate-100 print:border-slate-800">
                           <div className="font-bold text-slate-800">{row.responsibleTeacherName}</div>
                           {row.isSubstituted && (
-                            <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">
+                            <span className="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700 print:p-0 print:bg-transparent print:text-black">
                               สอนแทน {row.teacherName}
                             </span>
                           )}
@@ -1003,7 +1003,7 @@ export const AdminDailyReportView: React.FC<AdminDailyReportViewProps> = ({
                           <div className="font-bold text-slate-800">
                             {row.subjectCode} {row.subjectName}
                           </div>
-                          <span className="inline-block mt-0.5 text-[10px] font-bold text-[#0C7C82] bg-teal-50 px-2 py-0.5 rounded-full">
+                          <span className="inline-block mt-0.5 text-[10px] font-bold text-[#0C7C82] bg-teal-50 px-2 py-0.5 rounded-full print:p-0 print:bg-transparent print:text-black">
                             {row.className}
                           </span>
                         </td>
