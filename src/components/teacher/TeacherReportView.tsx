@@ -1022,15 +1022,15 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
 
   return (
     <div className="space-y-6 font-['Sarabun',sans-serif]">
-      {/* Explicit Print Page Settings: A4 Portrait with Narrow Margin */}
+      {/* Explicit Print Page Settings: A4 Landscape for Daily Audit, A4 Portrait for Class/Individual */}
       <style dangerouslySetInnerHTML={{ __html: `
         @page {
-          size: A4 portrait !important;
+          size: ${reportMode === 'daily_audit' ? 'A4 landscape' : 'A4 portrait'} !important;
           margin: 0.5cm !important;
         }
         @media print {
           @page {
-            size: A4 portrait !important;
+            size: ${reportMode === 'daily_audit' ? 'A4 landscape' : 'A4 portrait'} !important;
             margin: 0.5cm !important;
           }
           .page-break {
@@ -1936,11 +1936,11 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
             <table className="w-full text-center border-collapse border border-slate-600 text-xs">
               <thead>
                 <tr className="bg-slate-100 font-bold">
-                  <th className="py-1.5 px-2 border border-slate-600 w-10">ลำดับ</th>
-                  <th className="py-1.5 px-3 border border-slate-600 text-left w-48">ชื่อ-สกุลครูผู้สอน</th>
-                  <th className="py-1.5 px-2 border border-slate-600 w-16">คาบสอน</th>
-                  <th className="py-1.5 px-2 border border-slate-600 w-16">เช็คแล้ว</th>
-                  <th className="py-1.5 px-3 border border-slate-600 w-28">ผลการเช็คชื่อ</th>
+                  <th className="py-1.5 px-2 border border-slate-600 w-12">ลำดับ</th>
+                  <th className="py-1.5 px-3 border border-slate-600 text-left w-56">ชื่อ-สกุลครูผู้สอน</th>
+                  <th className="py-1.5 px-2 border border-slate-600 w-20">คาบสอน</th>
+                  <th className="py-1.5 px-2 border border-slate-600 w-20">เช็คแล้ว</th>
+                  <th className="py-1.5 px-2 border border-slate-600 w-20">ยังไม่เช็ค</th>
                   <th className="py-1.5 px-3 border border-slate-600 text-left">
                     รายวิชาและคาบที่ยังค้างเช็คชื่อในวันนี้
                   </th>
@@ -1959,25 +1959,31 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
                       <td className="py-1.5 px-2 border border-slate-600 font-bold">
                         {t.checkedCount}
                       </td>
-                      <td className="py-1.5 px-3 border border-slate-600 font-bold">
-                        {t.status === 'completed' ? (
-                          <span className="text-emerald-800">✓ ครบทุกวิชา</span>
-                        ) : t.status === 'incomplete' ? (
-                          <span className="text-amber-800">! ยังไม่ครบ ({t.remainingCount} วิชา)</span>
-                        ) : (
-                          <span className="text-red-700">✗ ยังไม่เช็ค</span>
-                        )}
+                      <td className="py-1.5 px-2 border border-slate-600 font-bold">
+                        {t.remainingCount}
                       </td>
                       <td className="py-1.5 px-3 border border-slate-600 text-left text-[10.5px]">
                         {t.remainingItems.length === 0 ? (
                           <span className="text-emerald-700 font-medium">✓ บันทึกเวลาเรียนครบถ้วนทุกคาบ</span>
                         ) : (
                           <div className="space-y-0.5">
-                            {t.remainingItems.map((rem) => (
-                              <div key={rem.assignment.id} className="text-red-700 font-semibold">
-                                • {rem.assignment.subjectCode} {rem.assignment.subjectName} (ห้อง {rem.assignment.className}) คาบที่ {rem.assignment.periodName} ({rem.timeRange})
-                              </div>
-                            ))}
+                            {t.remainingItems.map((rem, remIdx) => {
+                              const rawPeriodName = (rem.assignment.periodName || rem.startPeriod?.name || '').trim();
+                              const periodWithoutTime = rawPeriodName.replace(/\s*\([^)]*\)\s*$/, '').trim();
+                              const periodLabel = periodWithoutTime.startsWith('คาบ')
+                                ? periodWithoutTime
+                                : periodWithoutTime
+                                ? `คาบที่ ${periodWithoutTime}`
+                                : 'คาบสอน';
+                              const timeText = rem.timeRange || rawPeriodName.match(/\(([^)]+)\)/)?.[1] || '';
+
+                              return (
+                                <div key={rem.assignment.id} className="text-red-700 font-semibold">
+                                  {remIdx + 1}. {rem.assignment.subjectCode} {rem.assignment.subjectName} (ห้อง {rem.assignment.className}) {periodLabel}
+                                  {timeText ? ` (${timeText})` : ''}
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </td>
