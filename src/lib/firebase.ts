@@ -76,7 +76,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   affiliationName: 'สำนักงานเขตพื้นที่การศึกษาประถมศึกษาอุดรธานี เขต 3',
   logoUrl: 'https://i.postimg.cc/jS2MryLB/Logo.png',
   directorName: 'นายวรพงษ์ ศรีเมือง',
-  adminPin: '4164946',
+  adminPin: '416494',
 };
 
 // Clean empty defaults

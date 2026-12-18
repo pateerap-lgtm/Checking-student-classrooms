@@ -1115,7 +1115,7 @@ export default function App() {
         <AdminPinModal
           isOpen={isAdminPinModalOpen}
           onClose={() => setIsAdminPinModalOpen(false)}
-          expectedPin={settings.adminPin || '4164946'}
+          expectedPin={settings.adminPin || '416494'}
           onLoginSuccess={handleLoginSuccess}
         />
         <Footer schoolName={settings.schoolName} />
