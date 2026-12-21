@@ -78,11 +78,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'dashboard', label: 'แดชบอร์ด', icon: LayoutDashboard, color: 'text-[#0C7C82]' },
     { id: 'attendance', label: 'เช็คชื่อนักเรียน', icon: ClipboardCheck, color: 'text-[#35B4B0]' },
     { id: 'report', label: 'รายงานการเช็คชื่อ', icon: FileText, color: 'text-[#26A69A]' },
-    { id: 'substitution-report', label: 'รายงานการสอนแทน', icon: FileSpreadsheet, color: 'text-[#E65100]' },
     ...(canManageSubstitution
       ? [{ id: 'substitution', label: 'จัดสอนแทน', icon: ArrowRightLeft, color: 'text-[#F57C00]' }]
       : []),
-    { id: 'profile', label: 'แก้ไขข้อมูลส่วนตัว', icon: Settings, color: 'text-[#0288D1]' },
+    { id: 'substitution-report', label: 'รายงานการสอนแทน', icon: FileSpreadsheet, color: 'text-[#E65100]' },
   ];
 
   const studentMenuItems = [

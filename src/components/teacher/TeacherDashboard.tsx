@@ -398,13 +398,13 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           </button>
 
           <button
-            onClick={() => onNavigateTab('profile')}
+            onClick={() => onNavigateTab('substitution-report')}
             className="flex flex-col items-center gap-1.5 group cursor-pointer active:scale-95 transition-transform"
           >
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#0288D1] to-[#4FC3F7] p-3.5 text-white shadow-lg flex items-center justify-center">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#E65100] to-[#FF8A65] p-3.5 text-white shadow-lg flex items-center justify-center">
               <TrendingUp className="w-7 h-7" />
             </div>
-            <span className="text-xs text-slate-200 font-medium">ข้อมูลส่วนตัว</span>
+            <span className="text-xs text-slate-200 font-medium">รายงานสอนแทน</span>
           </button>
         </div>
       </div>

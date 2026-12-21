@@ -70,7 +70,6 @@ import { TeacherDashboard } from './components/teacher/TeacherDashboard';
 import { TeacherAttendanceView } from './components/teacher/TeacherAttendanceView';
 import { TeacherSubstitutionView } from './components/teacher/TeacherSubstitutionView';
 import { TeacherReportView } from './components/teacher/TeacherReportView';
-import { TeacherProfileView } from './components/teacher/TeacherProfileView';
 import { SubstitutionMonthlyReportView } from './components/common/SubstitutionMonthlyReportView';
 
 // Director Views
@@ -381,7 +380,7 @@ export default function App() {
       }
     } else if (currentUser?.role === 'teacher') {
       const liveTeacher = users.find((u) => u.username === currentUser.username);
-      if (currentTab === 'substitution' && !liveTeacher?.canManageSubstitution) {
+      if (currentTab === 'profile' || (currentTab === 'substitution' && !liveTeacher?.canManageSubstitution)) {
         setCurrentTab('dashboard');
       }
     }
@@ -1697,13 +1696,6 @@ export default function App() {
                         setPendingAttendanceAssignment(assignment);
                         setCurrentTab('attendance');
                       }}
-                    />
-                  )}
-                  {currentTab === 'profile' && (
-                    <TeacherProfileView
-                      currentUser={teacherUser}
-                      onUpdateProfile={handleUpdateTeacherProfile}
-                      showToast={showToast}
                     />
                   )}
                 </>

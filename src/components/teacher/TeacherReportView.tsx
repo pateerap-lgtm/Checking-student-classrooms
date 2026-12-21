@@ -111,17 +111,27 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
   onNavigateTab,
   onSelectAssignmentForAttendance
 }) => {
+  // Teacher selector for Admin/Director in Class/Individual reports
+  const isAdminOrDirector = currentUserRole === 'admin' || currentUserRole === 'director';
+
   // Report Mode:
-  // 'daily_audit' = ตรวจสอบการเช็คชื่อครูผู้สอนประจำวัน (Daily Audit: Who checked all, who is incomplete, remaining subjects)
+  // 'daily_audit' = ตรวจสอบการเช็คชื่อครูผู้สอนประจำวัน (Daily Audit: Who checked all, who is incomplete, remaining subjects) — Admin/Director only
   // 'class' = ทั้งชั้นเรียน (Class Attendance Sheet)
   // 'individual' = รายบุคคล (Individual Student Slip แบบ ปพ.5)
-  const [reportMode, setReportMode] = useState<ReportMode>('daily_audit');
+  const [reportMode, setReportMode] = useState<ReportMode>(
+    isAdminOrDirector ? 'daily_audit' : 'class'
+  );
+
+  // Ensure teacher role never lands on daily_audit mode
+  useEffect(() => {
+    if (!isAdminOrDirector && reportMode === 'daily_audit') {
+      setReportMode('class');
+    }
+  }, [isAdminOrDirector, reportMode]);
 
   // Scope when printing individual reports: 'single' = เฉพาะคนนี้, 'all' = พิมพ์ทุกคนในห้อง (แยกคนละหน้า)
   const [individualScope, setIndividualScope] = useState<'single' | 'all'>('single');
 
-  // Teacher selector for Admin/Director in Class/Individual reports
-  const isAdminOrDirector = currentUserRole === 'admin' || currentUserRole === 'director';
   const [selectedAdminTeacher, setSelectedAdminTeacher] = useState<string>(() => {
     return teacherUsername || (teachers[0]?.username || '');
   });
@@ -349,7 +359,7 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
     return teacherClasses.find((c) => c.id === selectedClassId || c.name === selectedClassId) || teacherClasses[0];
   }, [teacherClasses, selectedClassId]);
 
-  // 2. Filter ONLY subjects that this teacher teaches for the selected classroom
+  // 2. Filter ONLY unique subjects that this teacher teaches for the selected classroom
   const teacherSubjects = useMemo(() => {
     if (!currentClass) return [];
     const rawAssignments = allAssignments || assignments;
@@ -358,12 +368,30 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
         a.teacherUsername === effectiveTeacherUsername &&
         (a.classId === currentClass.id || a.className === currentClass.name)
     );
-    const subIds = new Set(myClassAssignments.map((a) => a.subjectId));
-    const subCodes = new Set(myClassAssignments.map((a) => a.subjectCode));
-    const subNames = new Set(myClassAssignments.map((a) => a.subjectName));
-    return subjects.filter(
-      (s) => subIds.has(s.id) || subCodes.has(s.code) || subNames.has(s.name)
-    );
+
+    const seenKeys = new Set<string>();
+    const uniqueSubjects: Subject[] = [];
+
+    for (const a of myClassAssignments) {
+      const matchedSubject =
+        subjects.find((s) => s.id === a.subjectId) ||
+        subjects.find(
+          (s) =>
+            (a.subjectCode && s.code === a.subjectCode) ||
+            (a.subjectName && s.name === a.subjectName)
+        );
+      if (!matchedSubject) continue;
+
+      const codeKey = (matchedSubject.code || '').trim().toLowerCase();
+      const nameKey = (matchedSubject.name || '').trim().toLowerCase();
+      const key = codeKey || nameKey ? `${codeKey}::${nameKey}` : matchedSubject.id;
+
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      uniqueSubjects.push(matchedSubject);
+    }
+
+    return uniqueSubjects;
   }, [subjects, assignments, allAssignments, effectiveTeacherUsername, currentClass]);
 
   // Selected Subject State
@@ -420,10 +448,16 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
         a.teacherUsername === effectiveTeacherUsername &&
         (a.classId === targetClass.id || a.className === targetClass.name)
     );
-    const subIds = new Set(myClassAssignments.map((a) => a.subjectId));
-    const subCodes = new Set(myClassAssignments.map((a) => a.subjectCode));
-    const subs = subjects.filter((s) => subIds.has(s.id) || subCodes.has(s.code));
-    setSelectedSubjectId(subs[0]?.id || '');
+    const firstAssignment = myClassAssignments[0];
+    const firstSub = firstAssignment
+      ? subjects.find((s) => s.id === firstAssignment.subjectId) ||
+        subjects.find(
+          (s) =>
+            (firstAssignment.subjectCode && s.code === firstAssignment.subjectCode) ||
+            (firstAssignment.subjectName && s.name === firstAssignment.subjectName)
+        )
+      : undefined;
+    setSelectedSubjectId(firstSub?.id || '');
   };
 
   const selectedMonthObj = availableMonths.find((m) => m.key === selectedMonth);
@@ -1075,23 +1109,25 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {/* Report Mode Tabs: Daily Audit vs Class vs Individual */}
             <div className="p-1 rounded-2xl bg-slate-100 flex flex-wrap items-center gap-1 border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setReportMode('daily_audit')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  reportMode === 'daily_audit'
-                    ? 'bg-white text-[#0C7C82] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <ClipboardCheck className="w-4 h-4 text-[#0C7C82]" />
-                <span>ตรวจสอบการเช็คชื่อ (รายวัน)</span>
-                {auditStats.pendingTeachersCount > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                    ค้าง {auditStats.pendingTeachersCount}
-                  </span>
-                )}
-              </button>
+              {isAdminOrDirector && (
+                <button
+                  type="button"
+                  onClick={() => setReportMode('daily_audit')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    reportMode === 'daily_audit'
+                      ? 'bg-white text-[#0C7C82] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <ClipboardCheck className="w-4 h-4 text-[#0C7C82]" />
+                  <span>ตรวจสอบการเช็คชื่อ (รายวัน)</span>
+                  {auditStats.pendingTeachersCount > 0 && (
+                    <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                      ค้าง {auditStats.pendingTeachersCount}
+                    </span>
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"
