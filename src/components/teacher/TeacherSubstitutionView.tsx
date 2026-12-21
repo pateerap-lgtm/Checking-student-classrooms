@@ -64,7 +64,7 @@ export const TeacherSubstitutionView: React.FC<TeacherSubstitutionViewProps> = (
   const [selectedDayFilter, setSelectedDayFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [onlySubstituted, setOnlySubstituted] = useState(false);
-  const [viewMode, setViewMode] = useState<'table' | 'timetable'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'timetable'>('timetable');
 
   // Substitution Modal state
   const [selectedAssignment, setSelectedAssignment] = useState<TeachingAssignment | null>(null);
@@ -464,9 +464,7 @@ export const TeacherSubstitutionView: React.FC<TeacherSubstitutionViewProps> = (
               value={selectedTeacherFilter}
               onChange={(val) => {
                 setSelectedTeacherFilter(val);
-                if (val === 'ALL' && viewMode === 'timetable') {
-                  setViewMode('table');
-                }
+                setViewMode(val === 'ALL' ? 'table' : 'timetable');
               }}
               options={[
                 {
@@ -540,18 +538,6 @@ export const TeacherSubstitutionView: React.FC<TeacherSubstitutionViewProps> = (
             <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100">
               <button
                 type="button"
-                onClick={() => setViewMode('table')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                  viewMode === 'table'
-                    ? 'bg-white text-[#0C7C82] shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-                <span>มุมมองรายการ</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setViewMode('timetable')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                   viewMode === 'timetable'
@@ -561,6 +547,18 @@ export const TeacherSubstitutionView: React.FC<TeacherSubstitutionViewProps> = (
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
                 <span>ตารางสอนครูท่านนี้</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-white text-[#0C7C82] shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>มุมมองรายการ</span>
               </button>
             </div>
           )}
