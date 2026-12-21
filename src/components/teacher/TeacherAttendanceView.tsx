@@ -102,6 +102,7 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
   const actualWeekdayName = getThaiWeekdayName(selectedDate);
 
   const todayISODate = getTodayISODate();
+  const isFutureDate = selectedDate > todayISODate;
 
   // Check if the primary teacher has delegated this slot to a substitute on dateStr (blocks attendance checking)
   const isDelegatedToSubstitute = (a: TeachingAssignment, username: string, dateStr: string) => {
@@ -335,6 +336,15 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
 
   // Open attendance modal for a timetable slot
   const handleSlotClick = (assignment: TeachingAssignment, slotDay: DayOfWeek) => {
+    // ENFORCE: Block checking attendance on future dates
+    if (selectedDate > getTodayISODate()) {
+      showToast(
+        'warning',
+        `ไม่สามารถเช็คชื่อนักเรียนล่วงหน้าได้ (เลือกได้ไม่เกินวันที่ปัจจุบัน ${formatToThaiBE(getTodayISODate())})`
+      );
+      return;
+    }
+
     // ENFORCE: Block checking attendance on holidays or weekends (unless opened as normal)
     if (dateCalendarStatus.isHoliday) {
       showToast(
@@ -437,6 +447,14 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
     const targetDate = editingLogId
       ? teacherLogs.find((l) => l.id === editingLogId)?.date || selectedDate
       : selectedDate;
+    if (targetDate > getTodayISODate()) {
+      showToast(
+        'warning',
+        `ไม่สามารถเช็คชื่อนักเรียนล่วงหน้าได้ (วันที่ ${formatToThaiBE(targetDate)})`
+      );
+      setIsCheckModalOpen(false);
+      return;
+    }
     const targetCalStatus = resolveCalendarDateStatus(targetDate, calendarEntries);
     if (targetCalStatus.isHoliday) {
       showToast(
@@ -507,6 +525,13 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
 
   // Open edit modal directly from logs table
   const handleEditFromLog = (log: AttendanceLog) => {
+    if (log.date > getTodayISODate()) {
+      showToast(
+        'warning',
+        `ไม่สามารถเช็คชื่อหรือแก้ไขข้อมูลวันที่ล่วงหน้า (${formatToThaiBE(log.date)}) ได้`
+      );
+      return;
+    }
     const logCalStatus = resolveCalendarDateStatus(log.date, calendarEntries);
     if (logCalStatus.isHoliday) {
       showToast(
@@ -590,7 +615,20 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
           <input
             type="date"
             value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
+            max={isSubstitutionMode ? undefined : todayISODate}
+            onChange={(e) => {
+              const nextDate = e.target.value;
+              if (!nextDate) return;
+              if (!isSubstitutionMode && nextDate > todayISODate) {
+                showToast(
+                  'warning',
+                  `ไม่สามารถเลือกวันที่ล่วงหน้าเพื่อเช็คชื่อได้ (เลือกได้ไม่เกินวันที่ ${formatToThaiBE(todayISODate)})`
+                );
+                setSelectedDate(todayISODate);
+                return;
+              }
+              setSelectedDate(nextDate);
+            }}
             className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white cursor-pointer focus:ring-2 focus:ring-[#0C7C82]"
           />
         </div>
@@ -603,6 +641,18 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
           <span>
             <strong>โหมดจัดสอนแทนล่วงหน้าเปิดอยู่:</strong> คลิกที่คาบสอนในตารางด้านล่างเพื่อเลือกครูผู้สอนแทนและกำหนดวันที่ต้องการให้สอนแทน หรือคลิกเพื่อแก้ไข/ยกเลิก
           </span>
+        </div>
+      ) : isFutureDate ? (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-center gap-3 shadow-2xs no-print">
+          <Lock className="w-5 h-5 text-amber-600 shrink-0" />
+          <div>
+            <div className="font-bold text-sm text-amber-900">
+              ไม่สามารถเช็คชื่อนักเรียนล่วงหน้าได้
+            </div>
+            <div className="text-amber-800 mt-0.5">
+              วันที่ <strong>{formatToThaiBE(selectedDate)}</strong> เป็นวันที่ล่วงหน้า ระบบอนุญาตให้เช็คชื่อได้ไม่เกินวันที่ปัจจุบัน (<strong>{formatToThaiBE(todayISODate)}</strong>)
+            </div>
+          </div>
         </div>
       ) : dateCalendarStatus.isHoliday ? (
         <div className="p-4 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-center gap-3 shadow-2xs no-print">
@@ -669,7 +719,13 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
               <input
                 type="checkbox"
                 checked={isSubstitutionMode}
-                onChange={(e) => setIsSubstitutionMode(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIsSubstitutionMode(checked);
+                  if (!checked && selectedDate > todayISODate) {
+                    setSelectedDate(todayISODate);
+                  }
+                }}
                 className="w-4 h-4 rounded text-[#0C7C82] focus:ring-[#0C7C82] border-slate-300 cursor-pointer"
               />
               <span className="text-xs font-bold text-[#0C7C82] flex items-center gap-1.5">
@@ -1012,6 +1068,8 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
                                 ? 'cursor-pointer hover:scale-102 hover:shadow-md border-amber-300 bg-amber-50/40 ring-1 ring-amber-200'
                                 : isHolidayRow
                                 ? 'cursor-not-allowed opacity-75 bg-rose-50/60 border-rose-200'
+                                : isFutureDate && isSelectedDay
+                                ? 'cursor-not-allowed opacity-75 bg-amber-50/50 border-amber-200'
                                 : isSelectedDay
                                 ? 'cursor-pointer hover:scale-102 hover:shadow-md border-teal-300 bg-white ring-1 ring-teal-200'
                                 : 'cursor-pointer opacity-70 bg-slate-50 border-slate-200 hover:opacity-90'
@@ -1045,6 +1103,11 @@ export const TeacherAttendanceView: React.FC<TeacherAttendanceViewProps> = ({
                                 <span className="inline-flex items-center gap-0.5 text-[10px] text-rose-700 font-bold bg-rose-100 px-1.5 py-0.5 rounded-full border border-rose-300">
                                   <CalendarOff className="w-3 h-3" />
                                   <span>วันหยุด</span>
+                                </span>
+                              ) : isFutureDate && isSelectedDay ? (
+                                <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-800 font-bold bg-amber-100 px-1.5 py-0.5 rounded-full border border-amber-200">
+                                  <Lock className="w-3 h-3" />
+                                  <span>ยังไม่ถึงวัน</span>
                                 </span>
                               ) : isSelectedDay ? (
                                 isAlreadyChecked ? (

@@ -598,6 +598,12 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
   ) => {
     if (!currentClass || !currentSubject) return;
 
+    if (dateStr > getTodayISODate()) {
+      showToast?.('warning', `ไม่สามารถเช็คชื่อนักเรียนล่วงหน้าได้ (วันที่ ${formatToThaiBE(dateStr)})`);
+      setActiveCellEdit(null);
+      return;
+    }
+
     const dateCalStatus = resolveCalendarDateStatus(dateStr, calendarEntries);
     if (dateCalStatus.isHoliday) {
       showToast?.('warning', `วันที่ ${formatToThaiBE(dateStr)} เป็น${dateCalStatus.holidayTitle} ไม่สามารถเช็คชื่อนักเรียนได้`);
@@ -798,7 +804,7 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
             {settings.affiliationName || 'สำนักงานเขตพื้นที่การศึกษาประถมศึกษาอุดรธานี เขต 3'}
           </p>
           <h3 className="text-sm font-bold text-[#0C7C82] print:text-black pt-1">
-            รายงานเวลาเรียนและประวัติการเข้าเรียนรายบุคคล (แบบ ปพ.5)
+            รายงานเวลาเรียนและประวัติการเข้าเรียนรายบุคคล
           </h3>
           <p className="text-xs text-slate-500 font-medium">
             ประจำเดือน{selectedMonthLabel} ปีการศึกษา {activeYear?.name || '2569'}
@@ -1093,7 +1099,7 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
                   ? 'ระบบตรวจสอบการเช็คชื่อครูผู้สอน'
                   : reportMode === 'class'
                   ? 'รายงานสรุปการเช็คชื่อรายวิชา (ทั้งชั้นเรียน)'
-                  : 'รายงานเวลาเรียนและประวัติการเข้าเรียนรายบุคคล (แบบ ปพ.5)'}
+                  : 'รายงานเวลาเรียนและประวัติการเข้าเรียนรายบุคคล'}
               </span>
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -2234,6 +2240,10 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
                               <td
                                 key={dateStr}
                                 onClick={() => {
+                                  if (dateStr > getTodayISODate()) {
+                                    showToast?.('warning', `ไม่สามารถเช็คชื่อนักเรียนล่วงหน้าได้ (วันที่ ${formatToThaiBE(dateStr)})`);
+                                    return;
+                                  }
                                   const calStatus = resolveCalendarDateStatus(dateStr, calendarEntries);
                                   if (calStatus.isHoliday) {
                                     showToast?.('warning', `วันที่ ${formatToThaiBE(dateStr)} เป็น${calStatus.holidayTitle} ไม่สามารถเช็คชื่อนักเรียนได้`);

@@ -31,6 +31,7 @@ import {
   getTodayISODate,
   resolveCalendarDateStatus
 } from '../../utils/thaiDate';
+import { SearchableSelect } from '../common/SearchableSelect';
 
 interface TeacherSubstitutionViewProps {
   currentTeacherUsername: string;
@@ -454,32 +455,37 @@ export const TeacherSubstitutionView: React.FC<TeacherSubstitutionViewProps> = (
       {/* Filter & Controls */}
       <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Teacher Selector */}
+          {/* Teacher Selector (Searchable) */}
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
               เลือกครูผู้สอนหลัก
             </label>
-            <select
+            <SearchableSelect
               value={selectedTeacherFilter}
-              onChange={(e) => {
-                const val = e.target.value;
+              onChange={(val) => {
                 setSelectedTeacherFilter(val);
                 if (val === 'ALL' && viewMode === 'timetable') {
                   setViewMode('table');
                 }
               }}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 bg-white focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
-            >
-              <option value="ALL">-- ครูผู้สอนทั้งหมด ({sortedTeachers.length} ท่าน) --</option>
-              {sortedTeachers.map((t) => {
-                const count = assignments.filter((a) => a.teacherUsername === t.username).length;
-                return (
-                  <option key={t.id} value={t.username}>
-                    {t.fullName} ({count} คาบ)
-                  </option>
-                );
-              })}
-            </select>
+              options={[
+                {
+                  value: 'ALL',
+                  label: `ครูผู้สอนทั้งหมด (${sortedTeachers.length} ท่าน)`,
+                  searchText: 'ครูผู้สอนทั้งหมด ทั้งหมด all'
+                },
+                ...sortedTeachers.map((t) => {
+                  const count = assignments.filter((a) => a.teacherUsername === t.username).length;
+                  return {
+                    value: t.username,
+                    label: `${t.fullName} (${count} คาบ)`,
+                    searchText: `${t.fullName} ${t.username}`
+                  };
+                })
+              ]}
+              searchPlaceholder="ค้นหาชื่อครูผู้สอนหลัก..."
+              emptyText="ไม่พบชื่อครูที่ค้นหา"
+            />
           </div>
 
           {/* Day Filter */}
