@@ -16,6 +16,7 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
   const [schoolName, setSchoolName] = useState(settings.schoolName);
   const [affiliationName, setAffiliationName] = useState(settings.affiliationName);
   const [directorName, setDirectorName] = useState(settings.directorName || 'นายวรพงษ์ ศรีเมือง');
+  const [academicHeadName, setAcademicHeadName] = useState(settings.academicHeadName || '');
   const [logoUrl, setLogoUrl] = useState(settings.logoUrl || '');
   const [previewUrl, setPreviewUrl] = useState(settings.logoUrl || '');
   const [isSaving, setIsSaving] = useState(false);
@@ -57,6 +58,7 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
         schoolName: schoolName.trim(),
         affiliationName: affiliationName.trim(),
         directorName: directorName.trim(),
+        academicHeadName: academicHeadName.trim(),
         logoUrl: logoUrl,
         adminPin: settings.adminPin || '416494',
         updatedAt: new Date().toISOString()
@@ -93,6 +95,7 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
         schoolName: schoolName.trim(),
         affiliationName: affiliationName.trim(),
         directorName: directorName.trim(),
+        academicHeadName: academicHeadName.trim(),
         logoUrl: logoUrl,
         adminPin: cleanNewPin,
         updatedAt: new Date().toISOString()
@@ -118,6 +121,7 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
         schoolName: schoolName.trim(),
         affiliationName: affiliationName.trim(),
         directorName: directorName.trim(),
+        academicHeadName: academicHeadName.trim(),
         logoUrl: logoUrl,
         adminPin: '4164946',
         updatedAt: new Date().toISOString()
@@ -256,6 +260,28 @@ export const SystemSettingsView: React.FC<SystemSettingsViewProps> = ({
                 value={directorName}
                 onChange={(e) => setDirectorName(e.target.value)}
                 placeholder="เช่น นายวรพงษ์ ศรีเมือง"
+                className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] text-sm text-slate-800 bg-white"
+              />
+            </div>
+          </div>
+
+          {/* Academic Head Name */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center justify-between">
+              <span>ชื่อหัวหน้าฝ่ายวิชาการ</span>
+              <span className="text-[10px] text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md font-normal">
+                แสดงในช่องลงนามหัวหน้าฝ่ายวิชาการในรายงาน PDF
+              </span>
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <UserCheck className="w-5 h-5" />
+              </div>
+              <input
+                type="text"
+                value={academicHeadName}
+                onChange={(e) => setAcademicHeadName(e.target.value)}
+                placeholder="เช่น นางสมหญิง ใจดี"
                 className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] text-sm text-slate-800 bg-white"
               />
             </div>

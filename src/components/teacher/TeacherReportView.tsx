@@ -2045,7 +2045,9 @@ export const TeacherReportView: React.FC<TeacherReportViewProps> = ({
 
               <div className="space-y-0">
                 <p>ลงชื่อ........................................................</p>
-                <p className="font-semibold">(........................................................)</p>
+                <p className="font-semibold">
+                  ({settings?.academicHeadName?.trim() || '........................................................'})
+                </p>
                 <p className="text-[11px] text-slate-600">หัวหน้าฝ่ายวิชาการ</p>
                 <p className="text-[11px] text-slate-500">วันที่........./........./..........</p>
               </div>

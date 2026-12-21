@@ -32,6 +32,7 @@ import {
   YearMonthOption
 } from '../../utils/thaiDate';
 import { exportToExcel } from '../../utils/excel';
+import { SearchableSelect, SearchableSelectOption } from './SearchableSelect';
 
 interface SubstitutionMonthlyReportViewProps {
   substitutionLogs: SubstitutionLog[];
@@ -115,6 +116,18 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
   const sortedTeachers = useMemo(
     () => [...teachers].sort((a, b) => a.fullName.localeCompare(b.fullName, 'th')),
     [teachers]
+  );
+
+  const teacherFilterOptions = useMemo<SearchableSelectOption[]>(
+    () => [
+      { value: 'ALL', label: '-- ครูทุกคนในโรงเรียน --', searchText: 'all ทุกคน ทั้งหมด' },
+      ...sortedTeachers.map((t) => ({
+        value: t.username,
+        label: t.fullName,
+        searchText: `${t.fullName} ${t.username}`
+      }))
+    ],
+    [sortedTeachers]
   );
 
   const getTeacherDisplayName = (username?: string, fallbackName?: string) => {
@@ -556,18 +569,16 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
               </select>
             ) : (
               <div className="flex items-center gap-2">
-                <select
+                <SearchableSelect
+                  options={teacherFilterOptions}
                   value={selectedTeacherUsername}
-                  onChange={(e) => setSelectedTeacherUsername(e.target.value)}
-                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] cursor-pointer"
-                >
-                  <option value="ALL">-- ครูทุกคนในโรงเรียน --</option>
-                  {sortedTeachers.map((t) => (
-                    <option key={t.id} value={t.username}>
-                      {t.fullName}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedTeacherUsername}
+                  placeholder="-- ครูทุกคนในโรงเรียน --"
+                  searchPlaceholder="ค้นหาชื่อครูผู้สอน..."
+                  emptyText="ไม่พบรายชื่อครูที่ค้นหา"
+                  className="flex-1 min-w-0"
+                  buttonClassName="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
+                />
                 {selectedTeacherUsername !== 'ALL' && (
                   <select
                     value={teacherFilterRole}
@@ -910,7 +921,9 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
 
             <div className="space-y-0">
               <p>ลงชื่อ........................................................</p>
-              <p className="font-semibold">(........................................................)</p>
+              <p className="font-semibold">
+                ({settings?.academicHeadName?.trim() || '........................................................'})
+              </p>
               <p className="text-[11px] text-slate-600">หัวหน้าฝ่ายวิชาการ</p>
               <p className="text-[10px] text-slate-500">
                 วันที่ ...... เดือน ..................... พ.ศ. ...........

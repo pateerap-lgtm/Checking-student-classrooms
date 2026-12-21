@@ -1405,7 +1405,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <div className="space-y-0">
                 <p>ลงชื่อ........................................................</p>
-                <p className="font-semibold">(........................................................)</p>
+                <p className="font-semibold">
+                  ({settings?.academicHeadName?.trim() || '........................................................'})
+                </p>
                 <p>หัวหน้าฝ่ายวิชาการ</p>
                 <p className="text-[9px]">วันที่ ...... เดือน ..................... พ.ศ. ...........</p>
               </div>

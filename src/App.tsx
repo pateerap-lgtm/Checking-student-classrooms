@@ -62,7 +62,6 @@ import { CurriculumsView } from './components/admin/CurriculumsView';
 import { SubjectsView } from './components/admin/SubjectsView';
 import { AssignmentsView } from './components/admin/AssignmentsView';
 import { CalendarView } from './components/admin/CalendarView';
-import { AdminDailyReportView } from './components/admin/AdminDailyReportView';
 import { AdminMonthlyReportView } from './components/admin/AdminMonthlyReportView';
 
 // Teacher Views
@@ -373,7 +372,11 @@ export default function App() {
 
   // Guard tab for director & teacher substitution permission
   useEffect(() => {
-    if (currentUser?.role === 'director') {
+    if (currentUser?.role === 'admin') {
+      if (currentTab === 'daily-report') {
+        setCurrentTab('dashboard');
+      }
+    } else if (currentUser?.role === 'director') {
       const allowedDirectorTabs = ['dashboard', 'report', 'daily-report', 'monthly-report'];
       if (!allowedDirectorTabs.includes(currentTab)) {
         setCurrentTab('dashboard');
@@ -1554,20 +1557,6 @@ export default function App() {
                         setPendingAttendanceAssignment(assignment);
                         setCurrentTab('attendance');
                       }}
-                    />
-                  )}
-                  {currentTab === 'daily-report' && (
-                    <AdminDailyReportView
-                      classes={currentYearClasses}
-                      assignments={currentYearAssignments}
-                      attendanceLogs={currentYearAttendanceLogs}
-                      periods={currentYearPeriods}
-                      students={currentYearStudents}
-                      teachers={users.filter((u) => u.role === 'teacher')}
-                      allUsers={users}
-                      settings={settings}
-                      calendarEntries={currentYearCalendarEntries}
-                      activeYear={activeYear}
                     />
                   )}
                   {currentTab === 'monthly-report' && (

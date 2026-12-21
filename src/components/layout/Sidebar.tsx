@@ -61,7 +61,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'calendar', label: 'กำหนดปฏิทิน', icon: CalendarDays, color: 'text-[#E53935]' },
     { id: 'assignments', label: 'มอบหมายชั้นเรียนที่สอน', icon: CalendarCheck, color: 'text-[#F57C00]' },
     { id: 'report', label: 'รายงานการเช็คชื่อ', icon: FileText, color: 'text-[#26A69A]' },
-    { id: 'daily-report', label: 'รายงานรายวัน', icon: CalendarDays, color: 'text-[#0288D1]' },
     { id: 'monthly-report', label: 'รายงานรายเดือน', icon: CalendarRange, color: 'text-[#8E24AA]' },
     { id: 'substitution-report', label: 'รายงานการสอนแทน', icon: FileSpreadsheet, color: 'text-[#E65100]' },
     { id: 'settings', label: 'ตั้งค่า', icon: Settings, color: 'text-[#35B4B0]' },

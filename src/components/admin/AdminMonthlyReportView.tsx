@@ -35,6 +35,7 @@ import {
   YearMonthOption
 } from '../../utils/thaiDate';
 import { exportToExcel } from '../../utils/excel';
+import { SearchableSelect, SearchableSelectOption } from '../common/SearchableSelect';
 
 type MonthlyStatusFilter = 'all' | 'checked' | 'unchecked';
 type MonthlyViewTab = 'by_teacher' | 'by_date' | 'detail_slots';
@@ -109,6 +110,22 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
   const sortedTeachers = useMemo(
     () => [...teachers].sort((a, b) => a.fullName.localeCompare(b.fullName, 'th')),
     [teachers]
+  );
+
+  const teacherFilterOptions = useMemo<SearchableSelectOption[]>(
+    () => [
+      {
+        value: 'ALL',
+        label: `ครูทั้งหมด (${sortedTeachers.length} ท่าน)`,
+        searchText: 'all ทั้งหมด ทุกคน'
+      },
+      ...sortedTeachers.map((t) => ({
+        value: t.username,
+        label: t.fullName,
+        searchText: `${t.fullName} ${t.username}`
+      }))
+    ],
+    [sortedTeachers]
   );
 
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(initialMonthKey);
@@ -669,10 +686,10 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
             <label className="block text-xs font-bold text-slate-700">
               ครูผู้สอน (ทั้งหมด / รายบุคคล)
             </label>
-            <select
+            <SearchableSelect
+              options={teacherFilterOptions}
               value={selectedTeacherUsername}
-              onChange={(e) => {
-                const val = e.target.value;
+              onChange={(val) => {
                 setSelectedTeacherUsername(val);
                 if (val !== 'ALL' && viewTab === 'by_teacher') {
                   setViewTab('by_date');
@@ -680,15 +697,11 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
                   setViewTab('by_teacher');
                 }
               }}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82] cursor-pointer"
-            >
-              <option value="ALL">ครูทั้งหมด ({sortedTeachers.length} ท่าน)</option>
-              {sortedTeachers.map((t) => (
-                <option key={t.id} value={t.username}>
-                  {t.fullName}
-                </option>
-              ))}
-            </select>
+              placeholder={`ครูทั้งหมด (${sortedTeachers.length} ท่าน)`}
+              searchPlaceholder="ค้นหาชื่อครูผู้สอน..."
+              emptyText="ไม่พบรายชื่อครูที่ค้นหา"
+              buttonClassName="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-[#0C7C82]"
+            />
           </div>
 
           {/* Status Dropdown List (3 cols) */}
@@ -1219,7 +1232,9 @@ export const AdminMonthlyReportView: React.FC<AdminMonthlyReportViewProps> = ({
             </div>
             <div className="space-y-0">
               <p>ลงชื่อ........................................................</p>
-              <p className="font-semibold">(........................................................)</p>
+              <p className="font-semibold">
+                ({settings?.academicHeadName?.trim() || '........................................................'})
+              </p>
               <p className="text-[11px] text-slate-600">หัวหน้าฝ่ายวิชาการ</p>
               <p className="text-[10px] text-slate-500">
                 วันที่ ...... เดือน ..................... พ.ศ. ...........
