@@ -466,6 +466,32 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
 
   return (
     <div className="space-y-6">
+      {/* Explicit Print Page Settings: A4 Landscape for all Substitution Report prints */}
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+        @page {
+          size: A4 landscape !important;
+          margin: 0.5cm !important;
+        }
+        @media print {
+          @page {
+            size: A4 landscape !important;
+            margin: 0.5cm !important;
+          }
+          html, body {
+            background: white !important;
+            color: black !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+        }
+      `
+        }}
+      />
+
       {/* Screen Header & Controls (Hidden in Print) */}
       <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-xs no-print space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-5">
@@ -743,22 +769,22 @@ export const SubstitutionMonthlyReportView: React.FC<SubstitutionMonthlyReportVi
                 <th className="py-3 px-3 text-center w-12 border-r border-slate-200 print:border-slate-800">
                   ลำดับ
                 </th>
-                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[130px]">
+                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[130px] print:min-w-0">
                   วันที่สอนแทน
                 </th>
-                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[120px]">
+                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[120px] print:min-w-0">
                   วัน / คาบสอน
                 </th>
-                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[180px]">
+                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[180px] print:min-w-0">
                   รายวิชา / ชั้นเรียน
                 </th>
-                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[140px]">
+                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[140px] print:min-w-0">
                   ครูเจ้าของวิชา
                 </th>
-                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[140px]">
+                <th className="py-3 px-3 border-r border-slate-200 print:border-slate-800 min-w-[140px] print:min-w-0">
                   ครูผู้สอนแทน
                 </th>
-                <th className="py-3 px-3 text-center min-w-[115px] print:border-slate-800">
+                <th className="py-3 px-3 text-center min-w-[115px] print:min-w-0 print:border-slate-800">
                   สถานะเช็คชื่อ
                 </th>
               </tr>
